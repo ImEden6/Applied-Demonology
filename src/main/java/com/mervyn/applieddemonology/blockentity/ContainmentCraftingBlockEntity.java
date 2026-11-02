@@ -17,6 +17,7 @@ import appeng.me.cluster.implementations.CraftingCPUCluster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -28,6 +29,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
     private float bindingStrain = 0.0f;
     private boolean breached = false;
     private int refundsThisJob = 0;
+    private float strainFraction = 0.0f;
 
     public ContainmentCraftingBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.CONTAINMENT_CRAFTING_UNIT.get(), pos, blockState);
@@ -64,6 +66,10 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
         return this.boundSpiritTag;
     }
 
+    public float getStrainFraction() {
+        return this.strainFraction;
+    }
+
     public float getBindingStrain() {
         return this.bindingStrain;
     }
@@ -85,10 +91,12 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
         this.boundTier = tier;
         this.breached = false;
         this.bindingStrain = 0.0f;
+        this.strainFraction = 0.0f;
         this.refundsThisJob = 0;
         setChanged();
         saveChanges();
         updateBlockState();
+        markForUpdate();
         if (this.level != null) {
             breakCluster();
             updateMultiBlock(this.worldPosition);
@@ -100,10 +108,12 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
         this.boundTier = SpiritTier.NONE;
         this.breached = false;
         this.bindingStrain = 0.0f;
+        this.strainFraction = 0.0f;
         this.refundsThisJob = 0;
         setChanged();
         saveChanges();
         updateBlockState();
+        markForUpdate();
         if (this.level != null) {
             breakCluster();
             updateMultiBlock(this.worldPosition);
@@ -118,11 +128,13 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
         this.boundSpiritTag = null;
         this.boundTier = SpiritTier.NONE;
         this.bindingStrain = 0.0f;
+        this.strainFraction = 0.0f;
         this.breached = true;
         this.refundsThisJob = 0;
         setChanged();
         saveChanges();
         updateBlockState();
+        markForUpdate();
 
         if (level instanceof ServerLevel serverLevel) {
             spawnHostileSpirit(serverLevel, pos, escapedTier);
@@ -184,6 +196,12 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
                 this.bindingStrain = Math.max(0.0f, this.bindingStrain - (float) (double) AppliedDemonologyConfig.SERVER.strainDecayPerTick.get());
             }
         }
+
+        float fraction = this.bindingStrain / (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get();
+        if (!this.breached && (int) (fraction * 20) != (int) (this.strainFraction * 20)) {
+            this.strainFraction = fraction;
+            markForUpdate();
+        }
     }
 
     private void updateBlockState() {
@@ -195,6 +213,23 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
                 }
             }
         }
+    }
+
+    @Override
+    protected void writeToStream(RegistryFriendlyByteBuf data) {
+        super.writeToStream(data);
+        data.writeEnum(this.boundTier);
+        data.writeBoolean(this.breached);
+        data.writeFloat(this.breached ? 0.0f : this.strainFraction);
+    }
+
+    @Override
+    protected boolean readFromStream(RegistryFriendlyByteBuf data) {
+        boolean changed = super.readFromStream(data);
+        this.boundTier = data.readEnum(SpiritTier.class);
+        this.breached = data.readBoolean();
+        this.strainFraction = data.readFloat();
+        return changed;
     }
 
     @Override
