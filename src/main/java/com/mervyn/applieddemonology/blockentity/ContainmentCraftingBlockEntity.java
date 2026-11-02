@@ -9,6 +9,7 @@ import com.klikli_dev.occultism.registry.OccultismEntities;
 import com.mervyn.applieddemonology.AppliedDemonologyConfig;
 import com.mervyn.applieddemonology.block.ContainmentCraftingUnitBlock;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
+import com.mervyn.applieddemonology.mixin.MixinCraftingCPUCluster;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 
 import appeng.blockentity.crafting.CraftingBlockEntity;
@@ -111,6 +112,9 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
 
     public void triggerEscape(Level level, BlockPos pos) {
         SpiritTier escapedTier = this.boundTier;
+        if ((Object) getCluster() instanceof MixinCraftingCPUCluster cluster) {
+            cluster.appliedDemonology$setAccelerator(Math.max(0, cluster.appliedDemonology$getAccelerator() - getAcceleratorThreads()));
+        }
         this.boundSpiritTag = null;
         this.boundTier = SpiritTier.NONE;
         this.bindingStrain = 0.0f;
