@@ -1,5 +1,28 @@
 {
   "variants": {
-    "": { "model": "applied_demonology:block/containment_crafting_unit" }
+    "breached=false,formed=false,powered=false": {
+      "model": "applied_demonology:block/containment_crafting_unit"
+    },
+    "breached=true,formed=false,powered=false": {
+      "model": "applied_demonology:block/containment_crafting_unit_breached"
+    },
+    "breached=false,formed=false,powered=true": {
+      "model": "applied_demonology:block/containment_crafting_unit"
+    },
+    "breached=true,formed=false,powered=true": {
+      "model": "applied_demonology:block/containment_crafting_unit_breached"
+    },
+    "breached=false,formed=true,powered=false": {
+      "model": "applied_demonology:block/containment_crafting_unit"
+    },
+    "breached=true,formed=true,powered=false": {
+      "model": "applied_demonology:block/containment_crafting_unit_breached"
+    },
+    "breached=false,formed=true,powered=true": {
+      "model": "applied_demonology:block/containment_crafting_unit_active"
+    },
+    "breached=true,formed=true,powered=true": {
+      "model": "applied_demonology:block/containment_crafting_unit_breached"
+    }
   }
 }
