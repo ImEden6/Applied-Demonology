@@ -53,15 +53,4 @@ public class RitualPatternProviderBlock extends AEBaseEntityBlock<RitualPatternP
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
-
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (newState.getBlock() != state.getBlock()) {
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof RitualPatternProviderBlockEntity provider) {
-                provider.clearContent();
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
-    }
 }
