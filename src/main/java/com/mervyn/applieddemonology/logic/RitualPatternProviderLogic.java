@@ -32,6 +32,7 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
     private final PatternProviderLogicHost host;
 
     private boolean waitingForOutput = false;
+    private ItemStack castingItem = ItemStack.EMPTY;
     @Nullable
     private BlockPos cachedGoldenBowlPos;
     @Nullable
@@ -45,12 +46,23 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         this.host = host;
     }
 
+    public ItemStack getCastingItem() {
+        return castingItem;
+    }
+
+    public void setCastingItem(ItemStack stack) {
+        this.castingItem = stack;
+    }
+
     public boolean isWaitingForOutput() {
         return waitingForOutput;
     }
 
     public void setWaitingForOutput(boolean waiting) {
         this.waitingForOutput = waiting;
+        if (!waiting) {
+            this.castingItem = ItemStack.EMPTY;
+        }
         this.host.saveChanges();
     }
 
@@ -287,6 +299,7 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         }
 
         this.waitingForOutput = true;
+        this.castingItem = matchedActivationItem.copy();
         this.host.saveChanges();
         return true;
     }
@@ -301,6 +314,9 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
     public void writeToNBT(CompoundTag tag, HolderLookup.Provider registries) {
         super.writeToNBT(tag, registries);
         tag.putBoolean("waitingForOutput", this.waitingForOutput);
+        if (!this.castingItem.isEmpty()) {
+            tag.put("castingItem", this.castingItem.save(registries));
+        }
         if (this.cachedGoldenBowlPos != null) {
             tag.putLong("goldenBowlPos", this.cachedGoldenBowlPos.asLong());
         }
@@ -313,6 +329,7 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
     public void readFromNBT(CompoundTag tag, HolderLookup.Provider registries) {
         super.readFromNBT(tag, registries);
         this.waitingForOutput = tag.getBoolean("waitingForOutput");
+        this.castingItem = ItemStack.parseOptional(registries, tag.getCompound("castingItem"));
         if (tag.contains("goldenBowlPos")) {
             this.cachedGoldenBowlPos = BlockPos.of(tag.getLong("goldenBowlPos"));
         }

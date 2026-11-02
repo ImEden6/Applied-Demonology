@@ -14,6 +14,7 @@ import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.helpers.patternprovider.PatternProviderLogic;
 import appeng.me.helpers.MachineSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -41,10 +42,24 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
         return AEItemKey.of(ModBlocks.RITUAL_PATTERN_PROVIDER.get());
     }
 
+    @Override
+    protected void writeToStream(RegistryFriendlyByteBuf data) {
+        super.writeToStream(data);
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(data, getLogic().getCastingItem());
+    }
+
+    @Override
+    protected boolean readFromStream(RegistryFriendlyByteBuf data) {
+        boolean changed = super.readFromStream(data);
+        getLogic().setCastingItem(ItemStack.OPTIONAL_STREAM_CODEC.decode(data));
+        return changed;
+    }
+
     public void serverTick(Level level, BlockPos pos, BlockState state) {
         RitualPatternProviderLogic logic = getLogic();
         if (state.getValue(RitualPatternProviderBlock.RITUAL_ACTIVE) != logic.isWaitingForOutput()) {
             level.setBlock(pos, state.setValue(RitualPatternProviderBlock.RITUAL_ACTIVE, logic.isWaitingForOutput()), 3);
+            markForUpdate();
         }
         if (!logic.isWaitingForOutput()) {
             return;
