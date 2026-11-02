@@ -26,14 +26,12 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.neoforged.neoforge.capabilities.Capabilities;
 
 public class RitualPatternProviderLogic extends PatternProviderLogic {
     private final IManagedGridNode mainNode;
     private final PatternProviderLogicHost host;
 
     private boolean waitingForOutput = false;
-    private int waitingTicks = 0;
     @Nullable
     private BlockPos cachedGoldenBowlPos;
     @Nullable
@@ -53,16 +51,7 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
 
     public void setWaitingForOutput(boolean waiting) {
         this.waitingForOutput = waiting;
-        this.waitingTicks = 0;
         this.host.saveChanges();
-    }
-
-    public int getWaitingTicks() {
-        return waitingTicks;
-    }
-
-    public void incrementWaitingTicks() {
-        this.waitingTicks++;
     }
 
     @Nullable
@@ -142,7 +131,7 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
             return true;
         }
 
-        if (this.cachedGoldenBowlPos == null || level.getGameTime() - this.lastScanTime > 40L) {
+        if (level.getGameTime() - this.lastScanTime > 40L) {
             scanBowls();
         }
 
@@ -200,10 +189,7 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         List<SacrificialBowlBlockEntity> emptySecondaryBowls = new ArrayList<>();
         for (BlockPos pos : this.cachedSecondaryBowlPositions) {
             BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof SacrificialBowlBlockEntity sbe) {
-                if (!sbe.itemStackHandler.getStackInSlot(0).isEmpty()) {
-                    return false;
-                }
+            if (be instanceof SacrificialBowlBlockEntity sbe && sbe.itemStackHandler.getStackInSlot(0).isEmpty()) {
                 emptySecondaryBowls.add(sbe);
             }
         }
@@ -278,39 +264,43 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
             return false;
         }
 
+        if (!goldenBowl.itemStackHandler.insertItem(0, matchedActivationItem, true).isEmpty()) {
+            return false;
+        }
+
+        List<SacrificialBowlBlockEntity> filledBowls = new ArrayList<>();
         for (int i = 0; i < matchedSecondaryItems.size(); i++) {
             SacrificialBowlBlockEntity bowl = emptySecondaryBowls.get(i);
-            ItemStack item = matchedSecondaryItems.get(i);
-            var cap = level.getCapability(Capabilities.ItemHandler.BLOCK, bowl.getBlockPos(), Direction.UP);
-            if (cap != null) {
-                cap.insertItem(0, item, false);
-            } else {
-                bowl.itemStackHandler.setStackInSlot(0, item);
+            if (!bowl.itemStackHandler.insertItem(0, matchedSecondaryItems.get(i), false).isEmpty()) {
+                clearBowls(filledBowls);
+                return false;
             }
+            filledBowls.add(bowl);
         }
 
-        var goldenCap = level.getCapability(Capabilities.ItemHandler.BLOCK, goldenBowl.getBlockPos(), Direction.UP);
-        if (goldenCap != null) {
-            goldenCap.insertItem(0, matchedActivationItem, false);
-        } else {
-            goldenBowl.itemStackHandler.insertItem(0, matchedActivationItem, false);
-        }
+        goldenBowl.itemStackHandler.insertItem(0, matchedActivationItem, false);
+        filledBowls.add(goldenBowl);
 
         if (!goldenBowl.ritualActive) {
-            goldenBowl.startRitual(null, matchedActivationItem, matchedRecipe);
+            clearBowls(filledBowls);
+            return false;
         }
 
         this.waitingForOutput = true;
-        this.waitingTicks = 0;
         this.host.saveChanges();
         return true;
+    }
+
+    private void clearBowls(List<SacrificialBowlBlockEntity> bowls) {
+        for (SacrificialBowlBlockEntity bowl : bowls) {
+            bowl.itemStackHandler.setStackInSlot(0, ItemStack.EMPTY);
+        }
     }
 
     @Override
     public void writeToNBT(CompoundTag tag, HolderLookup.Provider registries) {
         super.writeToNBT(tag, registries);
         tag.putBoolean("waitingForOutput", this.waitingForOutput);
-        tag.putInt("waitingTicks", this.waitingTicks);
         if (this.cachedGoldenBowlPos != null) {
             tag.putLong("goldenBowlPos", this.cachedGoldenBowlPos.asLong());
         }
@@ -323,7 +313,6 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
     public void readFromNBT(CompoundTag tag, HolderLookup.Provider registries) {
         super.readFromNBT(tag, registries);
         this.waitingForOutput = tag.getBoolean("waitingForOutput");
-        this.waitingTicks = tag.getInt("waitingTicks");
         if (tag.contains("goldenBowlPos")) {
             this.cachedGoldenBowlPos = BlockPos.of(tag.getLong("goldenBowlPos"));
         }

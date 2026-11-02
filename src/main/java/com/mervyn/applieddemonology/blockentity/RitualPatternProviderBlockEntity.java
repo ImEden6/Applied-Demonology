@@ -1,5 +1,6 @@
 package com.mervyn.applieddemonology.blockentity;
 
+import com.klikli_dev.occultism.common.blockentity.GoldenSacrificialBowlBlockEntity;
 import com.klikli_dev.occultism.common.blockentity.SacrificialBowlBlockEntity;
 import com.mervyn.applieddemonology.logic.RitualPatternProviderLogic;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
@@ -45,8 +46,6 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
             return;
         }
 
-        logic.incrementWaitingTicks();
-
         BlockPos outPos = logic.getCachedOutputBowlPos();
         if (outPos != null) {
             BlockEntity outBe = level.getBlockEntity(outPos);
@@ -65,12 +64,11 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
                     if (outBowl.itemStackHandler.getStackInSlot(0).isEmpty()) {
                         logic.setWaitingForOutput(false);
                     }
+                } else if (!(level.getBlockEntity(logic.getCachedGoldenBowlPos()) instanceof GoldenSacrificialBowlBlockEntity goldenBowl)
+                        || !goldenBowl.ritualActive) {
+                    logic.setWaitingForOutput(false);
                 }
             }
-        }
-
-        if (logic.getWaitingTicks() > 6000) {
-            logic.setWaitingForOutput(false);
         }
     }
 }
