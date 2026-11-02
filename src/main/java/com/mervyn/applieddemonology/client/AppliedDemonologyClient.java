@@ -16,5 +16,6 @@ public class AppliedDemonologyClient {
 
     private void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.CONTAINMENT_CRAFTING_UNIT.get(), SpiritWispRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_PATTERN_PROVIDER.get(), CastingItemRenderer::new);
     }
 }
