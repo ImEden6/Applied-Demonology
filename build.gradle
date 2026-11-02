@@ -139,7 +139,9 @@ configurations {
 
 dependencies {
     implementation "org.appliedenergistics:appliedenergistics2:${project.ae2_version}"
-    implementation "com.klikli_dev:occultism-${project.minecraft_version}-neoforge:${project.occultism_version}"
+    implementation("com.klikli_dev:occultism-${project.minecraft_version}-neoforge:${project.occultism_version}") {
+        exclude group: "curse.maven", module: "jade-324717"
+    }
     implementation "com.klikli_dev:modonomicon-${project.minecraft_version}-neoforge:${project.modonomicon_version}"
 
     implementation "software.bernie.geckolib:geckolib-neoforge-${project.minecraft_version}:${project.geckolib_version}"
@@ -149,6 +151,7 @@ dependencies {
 
     compileOnly "maven.modrinth:jade:${project.jade_version}"
     runtimeOnly "maven.modrinth:jade:${project.jade_version}"
+    runtimeOnly "dev.emi:emi-neoforge:${project.emi_version}"
 }
 
 var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
