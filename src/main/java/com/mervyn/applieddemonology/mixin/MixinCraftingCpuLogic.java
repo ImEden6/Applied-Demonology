@@ -115,29 +115,28 @@ public abstract class MixinCraftingCpuLogic {
             return;
         }
 
-        int maxRefunds = AppliedDemonologyConfig.SERVER.maxRefundsPerJob.get();
+        long remaining = AppliedDemonologyConfig.SERVER.maxRefundsPerJob.get()
+                - units.stream().mapToInt(ContainmentCraftingBlockEntity::getRefundsThisJob).sum();
+        RandomSource random = RandomSource.create();
 
         for (KeyCounter counter : craftingContainer) {
             if (counter == null) {
                 continue;
             }
             for (var entry : counter) {
-                AEKey key = entry.getKey();
-                long count = entry.getLongValue();
-                for (long i = 0; i < count; i++) {
-                    int totalRefunds = units.stream().mapToInt(ContainmentCraftingBlockEntity::getRefundsThisJob).sum();
-                    if (totalRefunds >= maxRefunds) {
-                        return;
-                    }
-                    if (Math.random() < chance) {
-                        this.inventory.insert(key, 1, Actionable.MODULATE);
-                        for (ContainmentCraftingBlockEntity cbe : units) {
-                            if (cbe.getRefundsThisJob() < maxRefunds) {
-                                cbe.addRefunds(1);
-                                break;
-                            }
-                        }
-                    }
+                if (remaining <= 0) {
+                    return;
+                }
+                double expected = entry.getLongValue() * chance;
+                long refunds = (long) expected;
+                if (random.nextDouble() < expected - refunds) {
+                    refunds++;
+                }
+                refunds = Math.min(refunds, remaining);
+                if (refunds > 0) {
+                    this.inventory.insert(entry.getKey(), refunds, Actionable.MODULATE);
+                    units.get(0).addRefunds((int) refunds);
+                    remaining -= refunds;
                 }
             }
         }
