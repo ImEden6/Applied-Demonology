@@ -6,6 +6,8 @@ import com.mervyn.applieddemonology.blockentity.RitualPatternProviderBlockEntity
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 
 import appeng.block.AEBaseEntityBlock;
+import appeng.block.crafting.PatternProviderBlock;
+import appeng.block.crafting.PushDirection;
 import appeng.menu.MenuOpener;
 import appeng.menu.implementations.PatternProviderMenu;
 import appeng.menu.locator.MenuLocators;
@@ -35,13 +37,14 @@ public class RitualPatternProviderBlock extends AEBaseEntityBlock<RitualPatternP
 
     public RitualPatternProviderBlock() {
         super(metalProps().noOcclusion());
-        this.registerDefaultState(defaultBlockState().setValue(RITUAL_ACTIVE, false));
+        this.registerDefaultState(defaultBlockState().setValue(RITUAL_ACTIVE, false)
+                .setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.ALL));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(RITUAL_ACTIVE);
+        builder.add(RITUAL_ACTIVE, PatternProviderBlock.PUSH_DIRECTION);
     }
 
     @Override
