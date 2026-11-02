@@ -4,7 +4,6 @@ import org.jetbrains.annotations.Nullable;
 
 import com.klikli_dev.occultism.common.entity.spirit.AfritWildEntity;
 import com.klikli_dev.occultism.common.entity.spirit.DjinniEntity;
-import com.klikli_dev.occultism.common.entity.spirit.FoliotEntity;
 import com.klikli_dev.occultism.common.entity.spirit.MaridUnboundEntity;
 import com.klikli_dev.occultism.registry.OccultismEntities;
 import com.mervyn.applieddemonology.AppliedDemonologyConfig;
@@ -35,10 +34,16 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
 
     @Override
     public int getAcceleratorThreads() {
-        if (this.breached) {
+        if (this.breached || this.boundTier == SpiritTier.NONE) {
             return 0;
         }
-        return this.boundTier.getThreads();
+        double timeMult = this.boundTier.getTimeMultiplier();
+        double defaultTime = this.boundTier.getDefaultTimeMultiplier();
+        if (timeMult <= 0.0 || defaultTime <= 0.0) {
+            return this.boundTier.getThreads();
+        }
+        double scale = defaultTime / timeMult;
+        return (int) Math.min(16, Math.max(1, Math.round(this.boundTier.getThreads() * scale)));
     }
 
     public boolean isBreached() {
@@ -118,8 +123,6 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
         if (level instanceof ServerLevel serverLevel) {
             spawnHostileSpirit(serverLevel, pos, escapedTier);
         }
-
-        breakCluster();
     }
 
     private void spawnHostileSpirit(ServerLevel level, BlockPos pos, SpiritTier tier) {
@@ -154,19 +157,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
                     level.addFreshEntity(djinni);
                 }
             }
-            case FOLIOT -> {
-                FoliotEntity foliot = OccultismEntities.FOLIOT.get().create(level);
-                if (foliot != null) {
-                    foliot.setTame(false, false);
-                    foliot.moveTo(x, y, z, level.random.nextFloat() * 360.0F, 0.0F);
-                    Player nearest = level.getNearestPlayer(foliot, 16.0);
-                    if (nearest != null) {
-                        foliot.setTarget(nearest);
-                    }
-                    level.addFreshEntity(foliot);
-                }
-            }
-            case NONE -> {
+            case FOLIOT, NONE -> {
             }
         }
     }
@@ -180,19 +171,13 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity {
         boolean activeCrafting = cluster != null && cluster.isActive() && cluster.isBusy();
 
         if (activeCrafting) {
-            double rate = AppliedDemonologyConfig.SERVER != null ?
-                    AppliedDemonologyConfig.SERVER.strainPerTick.get() : 1.0;
-            this.bindingStrain += (float) rate;
-            double max = AppliedDemonologyConfig.SERVER != null ?
-                    AppliedDemonologyConfig.SERVER.maxBindingStrain.get() : 1200.0;
-            if (this.bindingStrain >= max) {
+            this.bindingStrain += (float) (double) AppliedDemonologyConfig.SERVER.strainPerTick.get();
+            if (this.bindingStrain >= (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get()) {
                 triggerEscape(level, pos);
             }
         } else {
             if (this.bindingStrain > 0.0f) {
-                double decay = AppliedDemonologyConfig.SERVER != null ?
-                        AppliedDemonologyConfig.SERVER.strainDecayPerTick.get() : 0.5;
-                this.bindingStrain = Math.max(0.0f, this.bindingStrain - (float) decay);
+                this.bindingStrain = Math.max(0.0f, this.bindingStrain - (float) (double) AppliedDemonologyConfig.SERVER.strainDecayPerTick.get());
             }
         }
     }

@@ -1,15 +1,21 @@
 package com.mervyn.applieddemonology.mixin;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -43,6 +49,9 @@ public abstract class MixinCraftingCpuLogic {
     @Nullable
     private ExecutingCraftingJob job;
 
+    @Unique
+    private final Map<AEKey, Long> appliedDemonology$pendingSecondaries = new HashMap<>();
+
     @WrapOperation(
             method = "executeCrafting",
             at = @At(
@@ -50,60 +59,63 @@ public abstract class MixinCraftingCpuLogic {
                     target = "Lappeng/api/networking/crafting/ICraftingProvider;pushPattern(Lappeng/api/crafting/IPatternDetails;[Lappeng/api/stacks/KeyCounter;)Z"
             )
     )
-    private boolean appliedDemonology$handlePushPatternRefunds(
+    private boolean appliedDemonology$handlePushPattern(
             ICraftingProvider provider,
             IPatternDetails details,
             KeyCounter[] craftingContainer,
             Operation<Boolean> original) {
         boolean success = original.call(provider, details, craftingContainer);
-        if (success && craftingContainer != null) {
-            appliedDemonology$rollInputRefunds(craftingContainer);
+        if (success) {
+            if (craftingContainer != null) {
+                appliedDemonology$rollInputRefunds(craftingContainer);
+            }
+            var outputs = details.getOutputs();
+            for (int i = 1; i < outputs.size(); i++) {
+                var secondary = outputs.get(i);
+                appliedDemonology$pendingSecondaries.merge(secondary.what(), secondary.amount(), Long::sum);
+            }
         }
         return success;
     }
 
-    @WrapOperation(
-            method = "insert",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lappeng/crafting/inv/ListCraftingInventory;insert(Lappeng/api/stacks/AEKey;JLappeng/api/config/Actionable;)J"
-            )
-    )
-    private long appliedDemonology$handleBonusByproducts(
-            ListCraftingInventory inv,
-            AEKey what,
-            long amount,
-            Actionable mode,
-            Operation<Long> original) {
-        long inserted = original.call(inv, what, amount, mode);
-        if (mode == Actionable.MODULATE && this.job != null) {
-            appliedDemonology$rollBonusOutputs(what, amount);
+    @Inject(method = "insert", at = @At("HEAD"))
+    private void appliedDemonology$handleBonusByproducts(AEKey what, long amount, Actionable type, CallbackInfoReturnable<Long> cir) {
+        if (type == Actionable.MODULATE && this.job != null && what != null) {
+            Long pending = appliedDemonology$pendingSecondaries.get(what);
+            if (pending != null && pending > 0) {
+                long eligible = Math.min(amount, pending);
+                if (pending <= eligible) {
+                    appliedDemonology$pendingSecondaries.remove(what);
+                } else {
+                    appliedDemonology$pendingSecondaries.put(what, pending - eligible);
+                }
+                appliedDemonology$rollBonusOutputs(what, eligible);
+            }
         }
-        return inserted;
     }
 
     @Inject(method = "finishJob", at = @At("HEAD"))
     private void appliedDemonology$onFinishJob(boolean success, CallbackInfo ci) {
-        ContainmentCraftingBlockEntity cbe = appliedDemonology$getContainmentUnit();
-        if (cbe != null) {
+        appliedDemonology$pendingSecondaries.clear();
+        for (ContainmentCraftingBlockEntity cbe : appliedDemonology$getContainmentUnits()) {
             cbe.resetJobRefunds();
         }
     }
 
+    @Unique
     private void appliedDemonology$rollInputRefunds(KeyCounter[] craftingContainer) {
-        ContainmentCraftingBlockEntity cbe = appliedDemonology$getContainmentUnit();
-        if (cbe == null || !cbe.hasBoundSpirit() || cbe.isBreached()) {
+        List<ContainmentCraftingBlockEntity> units = appliedDemonology$getContainmentUnits();
+        if (units.isEmpty()) {
             return;
         }
 
-        SpiritTier tier = cbe.getBoundTier();
+        SpiritTier tier = appliedDemonology$getBestTier(units);
         double chance = tier.getRefundChance();
         if (chance <= 0.0) {
             return;
         }
 
-        int maxRefunds = AppliedDemonologyConfig.SERVER != null ?
-                AppliedDemonologyConfig.SERVER.maxRefundsPerJob.get() : 64;
+        int maxRefunds = AppliedDemonologyConfig.SERVER.maxRefundsPerJob.get();
 
         for (KeyCounter counter : craftingContainer) {
             if (counter == null) {
@@ -113,53 +125,32 @@ public abstract class MixinCraftingCpuLogic {
                 AEKey key = entry.getKey();
                 long count = entry.getLongValue();
                 for (long i = 0; i < count; i++) {
-                    if (cbe.getRefundsThisJob() >= maxRefunds) {
+                    int totalRefunds = units.stream().mapToInt(ContainmentCraftingBlockEntity::getRefundsThisJob).sum();
+                    if (totalRefunds >= maxRefunds) {
                         return;
                     }
                     if (Math.random() < chance) {
                         this.inventory.insert(key, 1, Actionable.MODULATE);
-                        cbe.addRefunds(1);
+                        for (ContainmentCraftingBlockEntity cbe : units) {
+                            if (cbe.getRefundsThisJob() < maxRefunds) {
+                                cbe.addRefunds(1);
+                                break;
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
+    @Unique
     private void appliedDemonology$rollBonusOutputs(AEKey what, long amount) {
-        if (this.job == null) {
+        List<ContainmentCraftingBlockEntity> units = appliedDemonology$getContainmentUnits();
+        if (units.isEmpty()) {
             return;
         }
 
-        ContainmentCraftingBlockEntity cbe = appliedDemonology$getContainmentUnit();
-        if (cbe == null || !cbe.hasBoundSpirit() || cbe.isBreached()) {
-            return;
-        }
-
-        Map<IPatternDetails, ?> tasks =
-                ((ExecutingCraftingJobAccessor) (Object) this.job).appliedDemonology$getTasks();
-        if (tasks == null || tasks.isEmpty()) {
-            return;
-        }
-
-        boolean isDeclaredSecondary = false;
-        for (IPatternDetails details : tasks.keySet()) {
-            var outputs = details.getOutputs();
-            for (int i = 1; i < outputs.size(); i++) {
-                if (outputs.get(i).what().equals(what)) {
-                    isDeclaredSecondary = true;
-                    break;
-                }
-            }
-            if (isDeclaredSecondary) {
-                break;
-            }
-        }
-
-        if (!isDeclaredSecondary) {
-            return;
-        }
-
-        SpiritTier tier = cbe.getBoundTier();
+        SpiritTier tier = appliedDemonology$getBestTier(units);
         RandomSource random = RandomSource.create();
         long totalBonus = 0;
         for (long i = 0; i < amount; i++) {
@@ -171,18 +162,27 @@ public abstract class MixinCraftingCpuLogic {
         }
     }
 
-    @Nullable
-    private ContainmentCraftingBlockEntity appliedDemonology$getContainmentUnit() {
+    @Unique
+    private List<ContainmentCraftingBlockEntity> appliedDemonology$getContainmentUnits() {
         if (this.cluster == null) {
-            return null;
+            return List.of();
         }
+        List<ContainmentCraftingBlockEntity> list = new ArrayList<>();
         Iterator<CraftingBlockEntity> it = this.cluster.getBlockEntities();
         while (it.hasNext()) {
             CraftingBlockEntity be = it.next();
-            if (be instanceof ContainmentCraftingBlockEntity cbe) {
-                return cbe;
+            if (be instanceof ContainmentCraftingBlockEntity cbe && cbe.hasBoundSpirit() && !cbe.isBreached()) {
+                list.add(cbe);
             }
         }
-        return null;
+        return list;
+    }
+
+    @Unique
+    private SpiritTier appliedDemonology$getBestTier(List<ContainmentCraftingBlockEntity> units) {
+        return units.stream()
+                .map(ContainmentCraftingBlockEntity::getBoundTier)
+                .max(Comparator.naturalOrder())
+                .orElse(SpiritTier.NONE);
     }
 }

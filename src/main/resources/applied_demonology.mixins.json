@@ -3,7 +3,6 @@
   "package": "com.mervyn.applieddemonology.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ExecutingCraftingJobAccessor",
     "MixinCraftingCPUCluster",
     "MixinCraftingCpuLogic"
   ],

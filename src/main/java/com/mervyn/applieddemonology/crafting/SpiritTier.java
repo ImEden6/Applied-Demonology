@@ -30,56 +30,42 @@ public enum SpiritTier implements StringRepresentable {
         return threads;
     }
 
+    public double getDefaultTimeMultiplier() {
+        return defaultTimeMultiplier;
+    }
+
     public double getTimeMultiplier() {
-        try {
-            if (Occultism.SERVER_CONFIG != null && Occultism.SERVER_CONFIG.spiritJobs != null) {
-                return switch (this) {
-                    case FOLIOT -> Occultism.SERVER_CONFIG.spiritJobs.crusherFoliot.timeMultiplier.get();
-                    case DJINNI -> Occultism.SERVER_CONFIG.spiritJobs.crusherDjinni.timeMultiplier.get();
-                    case AFRIT -> Occultism.SERVER_CONFIG.spiritJobs.crusherAfrit.timeMultiplier.get();
-                    case MARID -> Occultism.SERVER_CONFIG.spiritJobs.crusherMarid.timeMultiplier.get();
-                    case NONE -> 1.0;
-                };
-            }
-        } catch (Exception ignored) {
+        if (Occultism.SERVER_CONFIG != null && Occultism.SERVER_CONFIG.spiritJobs != null) {
+            return switch (this) {
+                case FOLIOT -> Occultism.SERVER_CONFIG.spiritJobs.crusherFoliot.timeMultiplier.get();
+                case DJINNI -> Occultism.SERVER_CONFIG.spiritJobs.crusherDjinni.timeMultiplier.get();
+                case AFRIT -> Occultism.SERVER_CONFIG.spiritJobs.crusherAfrit.timeMultiplier.get();
+                case MARID -> Occultism.SERVER_CONFIG.spiritJobs.crusherMarid.timeMultiplier.get();
+                case NONE -> 1.0;
+            };
         }
         return defaultTimeMultiplier;
     }
 
     public double getOutputMultiplier() {
-        try {
-            if (Occultism.SERVER_CONFIG != null && Occultism.SERVER_CONFIG.spiritJobs != null) {
-                return switch (this) {
-                    case FOLIOT -> Occultism.SERVER_CONFIG.spiritJobs.crusherFoliot.outputMultiplier.get();
-                    case DJINNI -> Occultism.SERVER_CONFIG.spiritJobs.crusherDjinni.outputMultiplier.get();
-                    case AFRIT -> Occultism.SERVER_CONFIG.spiritJobs.crusherAfrit.outputMultiplier.get();
-                    case MARID -> Occultism.SERVER_CONFIG.spiritJobs.crusherMarid.outputMultiplier.get();
-                    case NONE -> 1.0;
-                };
-            }
-        } catch (Exception ignored) {
+        if (Occultism.SERVER_CONFIG != null && Occultism.SERVER_CONFIG.spiritJobs != null) {
+            return switch (this) {
+                case FOLIOT -> Occultism.SERVER_CONFIG.spiritJobs.crusherFoliot.outputMultiplier.get();
+                case DJINNI -> Occultism.SERVER_CONFIG.spiritJobs.crusherDjinni.outputMultiplier.get();
+                case AFRIT -> Occultism.SERVER_CONFIG.spiritJobs.crusherAfrit.outputMultiplier.get();
+                case MARID -> Occultism.SERVER_CONFIG.spiritJobs.crusherMarid.outputMultiplier.get();
+                case NONE -> 1.0;
+            };
         }
         return defaultOutputMultiplier;
     }
 
     public double getRefundChance() {
-        try {
-            if (AppliedDemonologyConfig.SERVER != null) {
-                return switch (this) {
-                    case FOLIOT -> AppliedDemonologyConfig.SERVER.foliotRefundChance.get();
-                    case DJINNI -> AppliedDemonologyConfig.SERVER.djinniRefundChance.get();
-                    case AFRIT -> AppliedDemonologyConfig.SERVER.afritRefundChance.get();
-                    case MARID -> AppliedDemonologyConfig.SERVER.maridRefundChance.get();
-                    case NONE -> 0.0;
-                };
-            }
-        } catch (Exception ignored) {
-        }
         return switch (this) {
-            case FOLIOT -> 0.10;
-            case DJINNI -> 0.20;
-            case AFRIT -> 0.35;
-            case MARID -> 0.50;
+            case FOLIOT -> AppliedDemonologyConfig.SERVER.foliotRefundChance.get();
+            case DJINNI -> AppliedDemonologyConfig.SERVER.djinniRefundChance.get();
+            case AFRIT -> AppliedDemonologyConfig.SERVER.afritRefundChance.get();
+            case MARID -> AppliedDemonologyConfig.SERVER.maridRefundChance.get();
             case NONE -> 0.0;
         };
     }
@@ -98,19 +84,13 @@ public enum SpiritTier implements StringRepresentable {
     }
 
     public static SpiritTier fromEntityType(EntityType<?> type) {
-        if (type == null) {
-            return NONE;
-        }
         if (type == OccultismEntities.FOLIOT.get()) {
             return FOLIOT;
-        }
-        if (type == OccultismEntities.DJINNI.get()) {
+        } else if (type == OccultismEntities.DJINNI.get()) {
             return DJINNI;
-        }
-        if (type == OccultismEntities.AFRIT.get() || type == OccultismEntities.AFRIT_WILD.get()) {
+        } else if (type == OccultismEntities.AFRIT.get() || type == OccultismEntities.AFRIT_WILD.get()) {
             return AFRIT;
-        }
-        if (type == OccultismEntities.MARID.get() || type == OccultismEntities.MARID_UNBOUND.get()) {
+        } else if (type == OccultismEntities.MARID.get() || type == OccultismEntities.MARID_UNBOUND.get()) {
             return MARID;
         }
         return NONE;

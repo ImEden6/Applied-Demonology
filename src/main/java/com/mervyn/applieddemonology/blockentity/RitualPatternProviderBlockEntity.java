@@ -6,7 +6,6 @@ import com.mervyn.applieddemonology.registry.ModBlockEntities;
 import com.mervyn.applieddemonology.registry.ModBlocks;
 
 import appeng.api.config.Actionable;
-import appeng.api.networking.IGrid;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
@@ -54,13 +53,16 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
             if (outBe instanceof SacrificialBowlBlockEntity outBowl) {
                 ItemStack current = outBowl.itemStackHandler.getStackInSlot(0);
                 if (!current.isEmpty()) {
-                    ItemStack extracted = outBowl.itemStackHandler.extractItem(0, current.getCount(), false);
-                    if (!extracted.isEmpty()) {
-                        IGrid grid = getMainNode().getGrid();
-                        if (grid != null) {
-                            var storage = grid.getStorageService().getInventory();
-                            storage.insert(AEItemKey.of(extracted), extracted.getCount(), Actionable.MODULATE, this.actionSource);
+                    var returnInv = logic.getReturnInv();
+                    var itemKey = AEItemKey.of(current);
+                    long canInsert = returnInv.insert(itemKey, current.getCount(), Actionable.SIMULATE, this.actionSource);
+                    if (canInsert > 0) {
+                        ItemStack extracted = outBowl.itemStackHandler.extractItem(0, (int) canInsert, false);
+                        if (!extracted.isEmpty()) {
+                            returnInv.insert(AEItemKey.of(extracted), extracted.getCount(), Actionable.MODULATE, this.actionSource);
                         }
+                    }
+                    if (outBowl.itemStackHandler.getStackInSlot(0).isEmpty()) {
                         logic.setWaitingForOutput(false);
                     }
                 }
