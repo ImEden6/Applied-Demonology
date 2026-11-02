@@ -2,6 +2,7 @@ package com.mervyn.applieddemonology.registry;
 
 import com.mervyn.applieddemonology.AppliedDemonology;
 import com.mervyn.applieddemonology.block.ContainmentCraftingUnitBlock;
+import com.mervyn.applieddemonology.block.RitualPatternProviderBlock;
 import com.mervyn.applieddemonology.crafting.ContainmentCraftingUnitType;
 
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -15,4 +16,7 @@ public class ModBlocks {
 
     public static final DeferredBlock<ContainmentCraftingUnitBlock> CONTAINMENT_CRAFTING_UNIT =
             BLOCKS.register("containment_crafting_unit", () -> new ContainmentCraftingUnitBlock(CONTAINMENT_UNIT_TYPE));
+
+    public static final DeferredBlock<RitualPatternProviderBlock> RITUAL_PATTERN_PROVIDER =
+            BLOCKS.register("ritual_pattern_provider", RitualPatternProviderBlock::new);
 }

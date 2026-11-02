@@ -1,0 +1,74 @@
+package com.mervyn.applieddemonology.blockentity;
+
+import com.klikli_dev.occultism.common.blockentity.SacrificialBowlBlockEntity;
+import com.mervyn.applieddemonology.logic.RitualPatternProviderLogic;
+import com.mervyn.applieddemonology.registry.ModBlockEntities;
+import com.mervyn.applieddemonology.registry.ModBlocks;
+
+import appeng.api.config.Actionable;
+import appeng.api.networking.IGrid;
+import appeng.api.networking.security.IActionSource;
+import appeng.api.stacks.AEItemKey;
+import appeng.blockentity.crafting.PatternProviderBlockEntity;
+import appeng.helpers.patternprovider.PatternProviderLogic;
+import appeng.me.helpers.MachineSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity {
+    private final IActionSource actionSource = new MachineSource(this);
+
+    public RitualPatternProviderBlockEntity(BlockPos pos, BlockState blockState) {
+        super(ModBlockEntities.RITUAL_PATTERN_PROVIDER.get(), pos, blockState);
+    }
+
+    @Override
+    protected PatternProviderLogic createLogic() {
+        return new RitualPatternProviderLogic(this.getMainNode(), this);
+    }
+
+    @Override
+    public RitualPatternProviderLogic getLogic() {
+        return (RitualPatternProviderLogic) super.getLogic();
+    }
+
+    @Override
+    public AEItemKey getTerminalIcon() {
+        return AEItemKey.of(ModBlocks.RITUAL_PATTERN_PROVIDER.get());
+    }
+
+    public void serverTick(Level level, BlockPos pos, BlockState state) {
+        RitualPatternProviderLogic logic = getLogic();
+        if (!logic.isWaitingForOutput()) {
+            return;
+        }
+
+        logic.incrementWaitingTicks();
+
+        BlockPos outPos = logic.getCachedOutputBowlPos();
+        if (outPos != null) {
+            BlockEntity outBe = level.getBlockEntity(outPos);
+            if (outBe instanceof SacrificialBowlBlockEntity outBowl) {
+                ItemStack current = outBowl.itemStackHandler.getStackInSlot(0);
+                if (!current.isEmpty()) {
+                    ItemStack extracted = outBowl.itemStackHandler.extractItem(0, current.getCount(), false);
+                    if (!extracted.isEmpty()) {
+                        IGrid grid = getMainNode().getGrid();
+                        if (grid != null) {
+                            var storage = grid.getStorageService().getInventory();
+                            storage.insert(AEItemKey.of(extracted), extracted.getCount(), Actionable.MODULATE, this.actionSource);
+                        }
+                        logic.setWaitingForOutput(false);
+                    }
+                }
+            }
+        }
+
+        if (logic.getWaitingTicks() > 6000) {
+            logic.setWaitingForOutput(false);
+        }
+    }
+}

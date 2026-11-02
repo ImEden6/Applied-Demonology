@@ -12,4 +12,7 @@ public class ModItems {
 
     public static final DeferredItem<BlockItem> CONTAINMENT_CRAFTING_UNIT =
             ITEMS.registerSimpleBlockItem("containment_crafting_unit", ModBlocks.CONTAINMENT_CRAFTING_UNIT);
+
+    public static final DeferredItem<BlockItem> RITUAL_PATTERN_PROVIDER =
+            ITEMS.registerSimpleBlockItem("ritual_pattern_provider", ModBlocks.RITUAL_PATTERN_PROVIDER);
 }

@@ -1,6 +1,7 @@
 {
   "itemGroup.applied_demonology": "Applied Demonology",
   "block.applied_demonology.containment_crafting_unit": "Spirit Containment Crafting Unit",
+  "block.applied_demonology.ritual_pattern_provider": "Ritual Pattern Provider",
   "message.applied_demonology.spirit_bound": "Bound %s to containment unit",
   "message.applied_demonology.spirit_extracted": "Extracted spirit into soul gem"
 }

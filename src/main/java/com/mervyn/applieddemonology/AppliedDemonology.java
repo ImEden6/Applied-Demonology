@@ -34,6 +34,7 @@ public class AppliedDemonology {
                     .icon(() -> ModItems.CONTAINMENT_CRAFTING_UNIT.get().getDefaultInstance())
                     .displayItems((params, output) -> {
                         output.accept(ModItems.CONTAINMENT_CRAFTING_UNIT.get());
+                        output.accept(ModItems.RITUAL_PATTERN_PROVIDER.get());
                     })
                     .build());
 
@@ -52,6 +53,18 @@ public class AppliedDemonology {
                 AECapabilities.IN_WORLD_GRID_NODE_HOST,
                 ModBlockEntities.CONTAINMENT_CRAFTING_UNIT.get(),
                 (be, context) -> (IInWorldGridNodeHost) be
+        );
+
+        event.registerBlockEntity(
+                AECapabilities.IN_WORLD_GRID_NODE_HOST,
+                ModBlockEntities.RITUAL_PATTERN_PROVIDER.get(),
+                (be, context) -> (IInWorldGridNodeHost) be
+        );
+
+        event.registerBlockEntity(
+                AECapabilities.GENERIC_INTERNAL_INV,
+                ModBlockEntities.RITUAL_PATTERN_PROVIDER.get(),
+                (be, context) -> be.getLogic().getReturnInv()
         );
     }
 }
