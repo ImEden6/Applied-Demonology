@@ -34,7 +34,7 @@ public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<Cont
     public static final BooleanProperty BREACHED = BooleanProperty.create("breached");
 
     public ContainmentCraftingUnitBlock(ICraftingUnitType type) {
-        super(metalProps(), type);
+        super(metalProps().noOcclusion(), type);
         this.registerDefaultState(defaultBlockState()
                 .setValue(FORMED, false)
                 .setValue(POWERED, false)

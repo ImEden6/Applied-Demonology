@@ -2,6 +2,7 @@ package com.mervyn.applieddemonology.blockentity;
 
 import com.klikli_dev.occultism.common.blockentity.GoldenSacrificialBowlBlockEntity;
 import com.klikli_dev.occultism.common.blockentity.SacrificialBowlBlockEntity;
+import com.mervyn.applieddemonology.block.RitualPatternProviderBlock;
 import com.mervyn.applieddemonology.logic.RitualPatternProviderLogic;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 import com.mervyn.applieddemonology.registry.ModBlocks;
@@ -42,6 +43,9 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
 
     public void serverTick(Level level, BlockPos pos, BlockState state) {
         RitualPatternProviderLogic logic = getLogic();
+        if (state.getValue(RitualPatternProviderBlock.RITUAL_ACTIVE) != logic.isWaitingForOutput()) {
+            level.setBlock(pos, state.setValue(RitualPatternProviderBlock.RITUAL_ACTIVE, logic.isWaitingForOutput()), 3);
+        }
         if (!logic.isWaitingForOutput()) {
             return;
         }
