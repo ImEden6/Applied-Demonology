@@ -1,0 +1,63 @@
+package com.mervyn.applieddemonology.compat.jade;
+
+import com.mervyn.applieddemonology.AppliedDemonology;
+import com.mervyn.applieddemonology.AppliedDemonologyConfig;
+import com.mervyn.applieddemonology.blockentity.ContainmentCraftingBlockEntity;
+import com.mervyn.applieddemonology.crafting.SpiritTier;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.config.IPluginConfig;
+
+public enum ContainmentUnitProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+    INSTANCE;
+
+    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(AppliedDemonology.MODID, "containment_unit");
+
+    @Override
+    public void appendServerData(CompoundTag data, BlockAccessor accessor) {
+        if (accessor.getBlockEntity() instanceof ContainmentCraftingBlockEntity be) {
+            data.putString("tier", be.getBoundTier().getSerializedName());
+            data.putBoolean("breached", be.isBreached());
+            data.putFloat("strain", be.getBindingStrain() / (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get());
+            data.putInt("refunds", be.getRefundsThisJob());
+            data.putInt("maxRefunds", AppliedDemonologyConfig.SERVER.maxRefundsPerJob.get());
+        }
+    }
+
+    @Override
+    public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+        CompoundTag data = accessor.getServerData();
+        if (!data.contains("tier")) {
+            return;
+        }
+        if (data.getBoolean("breached")) {
+            tooltip.add(Component.translatable("jade.applied_demonology.breached").withStyle(ChatFormatting.RED));
+            return;
+        }
+        String tier = data.getString("tier");
+        if (tier.equals(SpiritTier.NONE.getSerializedName())) {
+            tooltip.add(Component.translatable("jade.applied_demonology.no_spirit").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        tooltip.add(Component.translatable("jade.applied_demonology.spirit",
+                Component.translatable("spirit_tier.applied_demonology." + tier)));
+
+        int strain = Math.round(data.getFloat("strain") * 100);
+        ChatFormatting color = strain >= 80 ? ChatFormatting.RED : strain >= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN;
+        tooltip.add(Component.translatable("jade.applied_demonology.strain",
+                Component.literal(strain + "%").withStyle(color)));
+        tooltip.add(Component.translatable("jade.applied_demonology.refunds", data.getInt("refunds"), data.getInt("maxRefunds")));
+    }
+
+    @Override
+    public ResourceLocation getUid() {
+        return UID;
+    }
+}
