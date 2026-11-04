@@ -61,10 +61,10 @@ public class SpiritWispRenderer implements BlockEntityRenderer<ContainmentCrafti
         BlockState state = be.getBlockState();
         if (strain > 0.3f && state.getValue(AbstractCraftingUnitBlock.FORMED) && state.getValue(AbstractCraftingUnitBlock.POWERED)) {
             float pulse = 0.5f + 0.5f * Mth.sin(time * (2.0f + strain * 6.0f));
-            shell(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(RUNES)), (int) (pulse * strain * 255));
+            shell(poseStack, buffers.getBuffer(RenderType.eyes(RUNES)), (int) (pulse * strain * 255));
         }
         if (strain > 0.8f) {
-            shell(poseStack, buffers.getBuffer(RenderType.entityTranslucentEmissive(CRACKS)), (int) ((strain - 0.8f) * 5.0f * 255));
+            shell(poseStack, buffers.getBuffer(RenderType.eyes(CRACKS)), (int) ((strain - 0.8f) * 5.0f * 255));
         }
 
         VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE));
@@ -99,7 +99,7 @@ public class SpiritWispRenderer implements BlockEntityRenderer<ContainmentCrafti
 
     private static void face(VertexConsumer vc, PoseStack.Pose pose, float x, float z, float u, float v, int alpha) {
         vc.addVertex(pose, x, 0, z)
-                .setColor(255, 255, 255, alpha)
+                .setColor(alpha, alpha, alpha, 255)
                 .setUv(u, v)
                 .setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(LightTexture.FULL_BRIGHT)
