@@ -24,6 +24,7 @@ public enum ContainmentUnitProvider implements IBlockComponentProvider, IServerD
     public void appendServerData(CompoundTag data, BlockAccessor accessor) {
         if (accessor.getBlockEntity() instanceof ContainmentCraftingBlockEntity be) {
             data.putString("tier", be.getBoundTier().getSerializedName());
+            data.putString("spiritName", be.getBoundSpiritName());
             data.putBoolean("breached", be.isBreached());
             data.putFloat("strain", be.getBindingStrain() / (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get());
             data.putInt("refunds", be.getRefundsThisJob());
@@ -46,8 +47,14 @@ public enum ContainmentUnitProvider implements IBlockComponentProvider, IServerD
             tooltip.add(Component.translatable("jade.applied_demonology.no_spirit").withStyle(ChatFormatting.GRAY));
             return;
         }
-        tooltip.add(Component.translatable("jade.applied_demonology.spirit",
-                Component.translatable("spirit_tier.applied_demonology." + tier)));
+        Component tierName = Component.translatable("spirit_tier.applied_demonology." + tier);
+        String spiritName = data.getString("spiritName");
+        if (spiritName.isEmpty()) {
+            tooltip.add(Component.translatable("jade.applied_demonology.spirit", tierName));
+        } else {
+            tooltip.add(Component.translatable("jade.applied_demonology.spirit_named",
+                    Component.literal(spiritName).withStyle(ChatFormatting.LIGHT_PURPLE), tierName));
+        }
 
         int strain = Math.round(data.getFloat("strain") * 100);
         ChatFormatting color = strain >= 80 ? ChatFormatting.RED : strain >= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN;

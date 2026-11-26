@@ -34,8 +34,27 @@ public class SpiritWispRenderer implements BlockEntityRenderer<ContainmentCrafti
     @Override
     public void render(ContainmentCraftingBlockEntity be, float partialTick, PoseStack poseStack,
             MultiBufferSource buffers, int light, int overlay) {
+        if (be.isBreached() || be.getLevel() == null) {
+            return;
+        }
+
         SpiritTier tier = be.getBoundTier();
-        if (tier == SpiritTier.NONE || be.isBreached() || be.getLevel() == null) {
+        float speed = tier == SpiritTier.MARID ? 0.6f : 1.0f;
+        float strain = be.getStrainFraction();
+        float time = (be.getLevel().getGameTime() % 24000L + partialTick) * 0.05f * speed * (1.0f + strain * 3.0f)
+                + (be.getBlockPos().hashCode() & 63);
+
+        BlockState state = be.getBlockState();
+        if (state.getValue(AbstractCraftingUnitBlock.FORMED) && state.getValue(AbstractCraftingUnitBlock.POWERED)) {
+            int runeAlpha = 180;
+            if (strain > 0.3f) {
+                float pulse = 0.5f + 0.5f * Mth.sin(time * (2.0f + strain * 6.0f));
+                runeAlpha = (int) Mth.lerp(pulse, 140.0f, 255.0f);
+            }
+            shell(poseStack, buffers.getBuffer(RenderType.eyes(RUNES)), runeAlpha);
+        }
+
+        if (tier == SpiritTier.NONE) {
             return;
         }
 
@@ -51,18 +70,9 @@ public class SpiritWispRenderer implements BlockEntityRenderer<ContainmentCrafti
             case AFRIT -> 0.15f;
             default -> 0.19f;
         };
-        float speed = tier == SpiritTier.MARID ? 0.6f : 1.0f;
 
-        float strain = be.getStrainFraction();
-        float time = (be.getLevel().getGameTime() % 24000L + partialTick) * 0.05f * speed * (1.0f + strain * 3.0f)
-                + (be.getBlockPos().hashCode() & 63);
         float shake = Math.max(0.0f, strain - 0.5f) * 0.08f;
 
-        BlockState state = be.getBlockState();
-        if (strain > 0.3f && state.getValue(AbstractCraftingUnitBlock.FORMED) && state.getValue(AbstractCraftingUnitBlock.POWERED)) {
-            float pulse = 0.5f + 0.5f * Mth.sin(time * (2.0f + strain * 6.0f));
-            shell(poseStack, buffers.getBuffer(RenderType.eyes(RUNES)), (int) (pulse * strain * 255));
-        }
         if (strain > 0.8f) {
             shell(poseStack, buffers.getBuffer(RenderType.eyes(CRACKS)), (int) ((strain - 0.8f) * 5.0f * 255));
         }

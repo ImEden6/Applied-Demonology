@@ -24,7 +24,7 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
-    versionRange="[${neo_version},)"
+    versionRange="[21.1,)"
     ordering="NONE"
     side="BOTH"
 
@@ -38,14 +38,14 @@ config="${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
     modId="ae2"
     type="required"
-    versionRange="[19.2.18,)"
+    versionRange="[19.2,)"
     ordering="AFTER"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
     modId="occultism"
     type="required"
-    versionRange="[1.224.6,)"
+    versionRange="[1.200,)"
     ordering="AFTER"
     side="BOTH"
 

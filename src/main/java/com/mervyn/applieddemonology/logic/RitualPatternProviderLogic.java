@@ -12,6 +12,7 @@ import com.klikli_dev.occultism.registry.OccultismRecipes;
 
 import appeng.api.crafting.IPatternDetails;
 import appeng.api.networking.IManagedGridNode;
+import appeng.api.networking.crafting.ICraftingProvider;
 import appeng.api.stacks.AEItemKey;
 import appeng.api.stacks.KeyCounter;
 import appeng.helpers.patternprovider.PatternProviderLogic;
@@ -38,12 +39,38 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
     @Nullable
     private BlockPos cachedOutputBowlPos;
     private final List<BlockPos> cachedSecondaryBowlPositions = new ArrayList<>();
+    private final List<IPatternDetails> wrappedPatterns = new ArrayList<>();
+    private boolean patternsDirty = true;
     private long lastScanTime = -100L;
 
     public RitualPatternProviderLogic(IManagedGridNode mainNode, PatternProviderLogicHost host) {
         super(mainNode, host);
         this.mainNode = mainNode;
         this.host = host;
+    }
+
+    @Override
+    public void updatePatterns() {
+        this.patternsDirty = true;
+        super.updatePatterns();
+        rebuildWrappedPatterns();
+        ICraftingProvider.requestUpdate(this.mainNode);
+    }
+
+    @Override
+    public List<IPatternDetails> getAvailablePatterns() {
+        if (this.patternsDirty) {
+            rebuildWrappedPatterns();
+        }
+        return this.wrappedPatterns;
+    }
+
+    private void rebuildWrappedPatterns() {
+        this.wrappedPatterns.clear();
+        for (IPatternDetails pattern : super.getAvailablePatterns()) {
+            this.wrappedPatterns.add(RitualPatternDetails.wrapIfNeeded(pattern));
+        }
+        this.patternsDirty = false;
     }
 
     public ItemStack getCastingItem() {

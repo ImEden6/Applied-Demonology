@@ -1,0 +1,29 @@
+{
+  "render_type": "minecraft:translucent",
+  "elements": [
+    {
+      "from": [4, 4, 0],
+      "to": [12, 12, 16],
+      "faces": {
+        "north": { "texture": "#tex" },
+        "south": { "texture": "#tex" }
+      }
+    },
+    {
+      "from": [0, 4, 4],
+      "to": [16, 12, 12],
+      "faces": {
+        "east": { "texture": "#tex" },
+        "west": { "texture": "#tex" }
+      }
+    },
+    {
+      "from": [4, 0, 4],
+      "to": [12, 16, 12],
+      "faces": {
+        "up": { "texture": "#tex" },
+        "down": { "texture": "#tex" }
+      }
+    }
+  ]
+}

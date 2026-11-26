@@ -116,7 +116,12 @@ public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<Cont
                                 containmentBe.bindSpirit(tag, tier);
                                 heldItem.remove(DataComponents.ENTITY_DATA);
                                 player.setItemInHand(hand, heldItem);
-                                player.displayClientMessage(Component.translatable("message.applied_demonology.spirit_bound", tier.getSerializedName()), true);
+                                Component tierLabel = Component.translatable("spirit_tier.applied_demonology." + tier.getSerializedName());
+                                String spiritName = containmentBe.getBoundSpiritName();
+                                Component msg = spiritName.isEmpty()
+                                        ? Component.translatable("message.applied_demonology.spirit_bound", tierLabel)
+                                        : Component.translatable("message.applied_demonology.spirit_bound_named", spiritName, tierLabel);
+                                player.displayClientMessage(msg, true);
                                 return ItemInteractionResult.sidedSuccess(false);
                             }
                         }

@@ -1,79 +1,25 @@
 {
-  "render_type": "minecraft:translucent",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
-    "particle": "applied_demonology:block/containment_unit",
-    "frame": "applied_demonology:block/containment_unit",
-    "glow": "applied_demonology:block/containment_unit_glow"
+    "particle": "applied_demonology:block/containment_unit"
   },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#frame"
-        },
-        "south": {
-          "texture": "#frame"
-        },
-        "east": {
-          "texture": "#frame"
-        },
-        "west": {
-          "texture": "#frame"
-        },
-        "up": {
-          "texture": "#frame"
-        },
-        "down": {
-          "texture": "#frame"
-        }
+  "children": {
+    "frame": {
+      "parent": "applied_demonology:block/containment_crafting_unit_frame",
+      "textures": {
+        "tex": "applied_demonology:block/containment_unit"
       }
     },
-    {
-      "from": [
-        -0.01,
-        -0.01,
-        -0.01
-      ],
-      "to": [
-        16.01,
-        16.01,
-        16.01
-      ],
-      "faces": {
-        "north": {
-          "texture": "#glow"
-        },
-        "south": {
-          "texture": "#glow"
-        },
-        "east": {
-          "texture": "#glow"
-        },
-        "west": {
-          "texture": "#glow"
-        },
-        "up": {
-          "texture": "#glow"
-        },
-        "down": {
-          "texture": "#glow"
-        }
-      },
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      },
-      "shade": false
+    "glass": {
+      "parent": "applied_demonology:block/containment_crafting_unit_glass",
+      "textures": {
+        "tex": "applied_demonology:block/containment_unit"
+      }
     }
+  },
+  "item_render_order": [
+    "frame",
+    "glass"
   ]
 }

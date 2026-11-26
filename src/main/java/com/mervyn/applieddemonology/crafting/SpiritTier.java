@@ -27,7 +27,39 @@ public enum SpiritTier implements StringRepresentable {
     }
 
     public int getThreads() {
+        if (AppliedDemonologyConfig.SERVER_SPEC.isLoaded()) {
+            return switch (this) {
+                case FOLIOT -> AppliedDemonologyConfig.SERVER.foliotThreads.get();
+                case DJINNI -> AppliedDemonologyConfig.SERVER.djinniThreads.get();
+                case AFRIT -> AppliedDemonologyConfig.SERVER.afritThreads.get();
+                case MARID -> AppliedDemonologyConfig.SERVER.maridThreads.get();
+                case NONE -> 0;
+            };
+        }
         return threads;
+    }
+
+    public double getStrainMultiplier() {
+        if (AppliedDemonologyConfig.SERVER_SPEC.isLoaded()) {
+            return switch (this) {
+                case FOLIOT -> AppliedDemonologyConfig.SERVER.foliotStrainMultiplier.get();
+                case DJINNI -> AppliedDemonologyConfig.SERVER.djinniStrainMultiplier.get();
+                case AFRIT -> AppliedDemonologyConfig.SERVER.afritStrainMultiplier.get();
+                case MARID -> AppliedDemonologyConfig.SERVER.maridStrainMultiplier.get();
+                case NONE -> 0.0;
+            };
+        }
+        return 1.0;
+    }
+
+    public EntityType<?> getEntityType() {
+        return switch (this) {
+            case FOLIOT -> OccultismEntities.FOLIOT.get();
+            case DJINNI -> OccultismEntities.DJINNI.get();
+            case AFRIT -> OccultismEntities.AFRIT.get();
+            case MARID -> OccultismEntities.MARID.get();
+            case NONE -> null;
+        };
     }
 
     public double getDefaultTimeMultiplier() {

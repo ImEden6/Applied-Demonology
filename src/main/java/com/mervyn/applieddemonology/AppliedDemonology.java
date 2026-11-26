@@ -3,6 +3,7 @@ package com.mervyn.applieddemonology;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
+import com.mervyn.applieddemonology.command.DevCommands;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 import com.mervyn.applieddemonology.registry.ModBlocks;
 import com.mervyn.applieddemonology.registry.ModItems;
@@ -16,7 +17,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -46,6 +49,10 @@ public class AppliedDemonology {
 
         modContainer.registerConfig(ModConfig.Type.SERVER, AppliedDemonologyConfig.SERVER_SPEC);
         modEventBus.addListener(this::registerCapabilities);
+
+        if (!FMLEnvironment.production || Boolean.getBoolean("applied_demonology.dev")) {
+            NeoForge.EVENT_BUS.addListener(DevCommands::register);
+        }
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

@@ -1,41 +1,25 @@
 {
-  "render_type": "minecraft:translucent",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
-    "particle": "applied_demonology:block/containment_unit",
-    "frame": "applied_demonology:block/containment_unit"
+    "particle": "applied_demonology:block/containment_unit"
   },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#frame"
-        },
-        "south": {
-          "texture": "#frame"
-        },
-        "east": {
-          "texture": "#frame"
-        },
-        "west": {
-          "texture": "#frame"
-        },
-        "up": {
-          "texture": "#frame"
-        },
-        "down": {
-          "texture": "#frame"
-        }
+  "children": {
+    "frame": {
+      "parent": "applied_demonology:block/containment_crafting_unit_frame",
+      "textures": {
+        "tex": "applied_demonology:block/containment_unit"
+      }
+    },
+    "glass": {
+      "parent": "applied_demonology:block/containment_crafting_unit_glass",
+      "textures": {
+        "tex": "applied_demonology:block/containment_unit"
       }
     }
+  },
+  "item_render_order": [
+    "frame",
+    "glass"
   ]
 }

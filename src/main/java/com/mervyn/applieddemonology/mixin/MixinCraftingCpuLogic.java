@@ -144,6 +144,9 @@ public abstract class MixinCraftingCpuLogic {
 
     @Unique
     private void appliedDemonology$rollBonusOutputs(AEKey what, long amount) {
+        if (!AppliedDemonologyConfig.SERVER.enableBonusOutputs.get()) {
+            return;
+        }
         List<ContainmentCraftingBlockEntity> units = appliedDemonology$getContainmentUnits();
         if (units.isEmpty()) {
             return;
