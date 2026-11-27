@@ -1,6 +1,7 @@
 package com.mervyn.applieddemonology.crafting;
 
 import java.util.Locale;
+
 import com.klikli_dev.occultism.Occultism;
 import com.klikli_dev.occultism.registry.OccultismEntities;
 import com.mervyn.applieddemonology.AppliedDemonologyConfig;
@@ -10,20 +11,38 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.EntityType;
 
 public enum SpiritTier implements StringRepresentable {
-    NONE(0, 1.0, 1.0),
-    FOLIOT(2, 2.0, 1.0),
-    DJINNI(4, 1.0, 1.5),
-    AFRIT(8, 0.5, 2.0),
-    MARID(16, 0.3, 3.0);
+    NONE(0, 0.0, 1.0, 1.0, 0x888888),
+    FOLIOT(2, 0.5, 2.0, 1.0, 0xF5A623),
+    DJINNI(4, 1.0, 1.0, 1.5, 0x38E8D8),
+    AFRIT(8, 2.0, 0.5, 2.0, 0xFF4526),
+    MARID(16, 3.5, 0.3, 3.0, 0x9D4EDD);
 
     private final int threads;
+    private final double defaultStrainMultiplier;
     private final double defaultTimeMultiplier;
     private final double defaultOutputMultiplier;
+    private final int color;
 
-    SpiritTier(int threads, double defaultTimeMultiplier, double defaultOutputMultiplier) {
+    SpiritTier(int threads, double defaultStrainMultiplier, double defaultTimeMultiplier, double defaultOutputMultiplier, int color) {
         this.threads = threads;
+        this.defaultStrainMultiplier = defaultStrainMultiplier;
         this.defaultTimeMultiplier = defaultTimeMultiplier;
         this.defaultOutputMultiplier = defaultOutputMultiplier;
+        this.color = color;
+    }
+
+    public int getColor() {
+        return color;
+    }
+
+    public int getTierIndex() {
+        return switch (this) {
+            case FOLIOT -> 1;
+            case DJINNI -> 2;
+            case AFRIT -> 3;
+            case MARID -> 4;
+            case NONE -> 0;
+        };
     }
 
     public int getThreads() {
@@ -49,7 +68,23 @@ public enum SpiritTier implements StringRepresentable {
                 case NONE -> 0.0;
             };
         }
-        return 1.0;
+        return defaultStrainMultiplier;
+    }
+
+    public boolean shouldSpawnHostileOnBreach() {
+        if (!AppliedDemonologyConfig.SERVER_SPEC.isLoaded()) {
+            return this != FOLIOT && this != NONE;
+        }
+        if (!AppliedDemonologyConfig.SERVER.spawnHostileOnBreach.get()) {
+            return false;
+        }
+        return switch (this) {
+            case FOLIOT -> AppliedDemonologyConfig.SERVER.foliotHostileOnBreach.get();
+            case DJINNI -> AppliedDemonologyConfig.SERVER.djinniHostileOnBreach.get();
+            case AFRIT -> AppliedDemonologyConfig.SERVER.afritHostileOnBreach.get();
+            case MARID -> AppliedDemonologyConfig.SERVER.maridHostileOnBreach.get();
+            case NONE -> false;
+        };
     }
 
     public EntityType<?> getEntityType() {
@@ -93,6 +128,15 @@ public enum SpiritTier implements StringRepresentable {
     }
 
     public double getRefundChance() {
+        if (!AppliedDemonologyConfig.SERVER_SPEC.isLoaded()) {
+            return switch (this) {
+                case FOLIOT -> 0.05;
+                case DJINNI -> 0.10;
+                case AFRIT -> 0.15;
+                case MARID -> 0.25;
+                case NONE -> 0.0;
+            };
+        }
         return switch (this) {
             case FOLIOT -> AppliedDemonologyConfig.SERVER.foliotRefundChance.get();
             case DJINNI -> AppliedDemonologyConfig.SERVER.djinniRefundChance.get();

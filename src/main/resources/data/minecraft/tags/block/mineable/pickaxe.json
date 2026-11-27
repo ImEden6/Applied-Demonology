@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "applied_demonology:containment_crafting_unit",
+    "applied_demonology:ritual_pattern_provider",
+    "applied_demonology:pact_stabilizer"
+  ]
+}

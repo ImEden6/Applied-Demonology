@@ -4,6 +4,7 @@ import com.mervyn.applieddemonology.AppliedDemonology;
 import com.mervyn.applieddemonology.AppliedDemonologyConfig;
 import com.mervyn.applieddemonology.blockentity.ContainmentCraftingBlockEntity;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
+import com.mervyn.applieddemonology.crafting.StrainBand;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +27,7 @@ public enum ContainmentUnitProvider implements IBlockComponentProvider, IServerD
             data.putString("tier", be.getBoundTier().getSerializedName());
             data.putString("spiritName", be.getBoundSpiritName());
             data.putBoolean("breached", be.isBreached());
+            data.putBoolean("canRecall", be.hasRecalledSpiritCandidate());
             data.putFloat("strain", be.getBindingStrain() / (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get());
             data.putInt("refunds", be.getRefundsThisJob());
             data.putInt("maxRefunds", AppliedDemonologyConfig.SERVER.maxRefundsPerJob.get());
@@ -40,6 +42,11 @@ public enum ContainmentUnitProvider implements IBlockComponentProvider, IServerD
         }
         if (data.getBoolean("breached")) {
             tooltip.add(Component.translatable("jade.applied_demonology.breached").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable(
+                    data.getBoolean("canRecall")
+                            ? "jade.applied_demonology.breached_recall_hint"
+                            : "jade.applied_demonology.breached_repair_hint"
+            ).withStyle(ChatFormatting.GRAY));
             return;
         }
         String tier = data.getString("tier");
@@ -56,10 +63,13 @@ public enum ContainmentUnitProvider implements IBlockComponentProvider, IServerD
                     Component.literal(spiritName).withStyle(ChatFormatting.LIGHT_PURPLE), tierName));
         }
 
-        int strain = Math.round(data.getFloat("strain") * 100);
-        ChatFormatting color = strain >= 80 ? ChatFormatting.RED : strain >= 50 ? ChatFormatting.GOLD : ChatFormatting.GREEN;
-        tooltip.add(Component.translatable("jade.applied_demonology.strain",
-                Component.literal(strain + "%").withStyle(color)));
+        float strainFrac = data.getFloat("strain");
+        StrainBand band = StrainBand.from(strainFrac, false);
+        int strain = Math.round(strainFrac * 100);
+        Component bandLabel = Component.translatable("strain_band.applied_demonology." + band.getSerializedName())
+                .withStyle(band.getColor());
+        tooltip.add(Component.translatable("jade.applied_demonology.strain_band",
+                Component.literal(strain + "%").withStyle(band.getColor()), bandLabel));
         tooltip.add(Component.translatable("jade.applied_demonology.refunds", data.getInt("refunds"), data.getInt("maxRefunds")));
     }
 

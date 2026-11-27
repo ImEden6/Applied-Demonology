@@ -2,12 +2,17 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "rolls": 1,
+      "rolls": 1.0,
       "entries": [
-        { "type": "minecraft:item", "name": "applied_demonology:ritual_pattern_provider" }
+        {
+          "type": "minecraft:item",
+          "name": "applied_demonology:ritual_pattern_provider"
+        }
       ],
       "conditions": [
-        { "condition": "minecraft:survives_explosion" }
+        {
+          "condition": "minecraft:survives_explosion"
+        }
       ]
     }
   ]

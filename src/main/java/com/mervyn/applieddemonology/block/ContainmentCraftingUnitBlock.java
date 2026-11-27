@@ -7,14 +7,15 @@ import com.klikli_dev.occultism.common.item.tool.SoulGemItem;
 import com.klikli_dev.occultism.util.EntityUtil;
 import com.mervyn.applieddemonology.blockentity.ContainmentCraftingBlockEntity;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
+import com.mervyn.applieddemonology.crafting.StrainBand;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 
 import appeng.block.crafting.AbstractCraftingUnitBlock;
 import appeng.block.crafting.ICraftingUnitType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -38,7 +39,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<ContainmentCraftingBlockEntity> {
     public static final BooleanProperty BREACHED = BooleanProperty.create("breached");
-    private static final DustParticleOptions SPARK = new DustParticleOptions(new Vector3f(0.75f, 0.45f, 1.0f), 0.7f);
+    private static final DustParticleOptions CRITICAL_SPARK = new DustParticleOptions(new Vector3f(1.0f, 0.35f, 0.25f), 0.75f);
+    private static final DustParticleOptions STRAINED_SPARK = new DustParticleOptions(new Vector3f(0.95f, 0.7f, 0.25f), 0.6f);
 
     public ContainmentCraftingUnitBlock(ICraftingUnitType type) {
         super(metalProps().noOcclusion(), type);
@@ -52,6 +54,16 @@ public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<Cont
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(BREACHED);
+    }
+
+    @Override
+    public boolean hasAnalogOutputSignal(BlockState state) {
+        return false;
+    }
+
+    @Override
+    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return 0;
     }
 
     @Nullable
@@ -74,24 +86,37 @@ public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<Cont
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        if (!(level.getBlockEntity(pos) instanceof ContainmentCraftingBlockEntity be) || be.isBreached()) {
+        if (!(level.getBlockEntity(pos) instanceof ContainmentCraftingBlockEntity be) || be.isBreached() || !be.hasBoundSpirit()) {
             return;
         }
+        StrainBand band = be.getStrainBand();
         float strain = be.getStrainFraction();
-        if (strain < 0.8f) {
-            return;
-        }
-        int sparks = 1 + (int) ((strain - 0.8f) * 20);
-        for (int i = 0; i < sparks; i++) {
-            Direction face = Direction.getRandom(random);
-            double x = pos.getX() + 0.5 + face.getStepX() * 0.52 + (face.getStepX() == 0 ? random.nextDouble() - 0.5 : 0);
-            double y = pos.getY() + 0.5 + face.getStepY() * 0.52 + (face.getStepY() == 0 ? random.nextDouble() - 0.5 : 0);
-            double z = pos.getZ() + 0.5 + face.getStepZ() * 0.52 + (face.getStepZ() == 0 ? random.nextDouble() - 0.5 : 0);
-            level.addParticle(SPARK, x, y, z, face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05);
-        }
-        if (random.nextFloat() < strain * 0.15f) {
-            level.playLocalSound(pos, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.4f, 1.4f + random.nextFloat() * 0.4f,
-                    false);
+        if (band == StrainBand.STRAINED) {
+            if (random.nextFloat() < 0.35f) {
+                Direction face = Direction.getRandom(random);
+                double x = pos.getX() + 0.5 + face.getStepX() * 0.52 + (face.getStepX() == 0 ? random.nextDouble() - 0.5 : 0);
+                double y = pos.getY() + 0.5 + face.getStepY() * 0.52 + (face.getStepY() == 0 ? random.nextDouble() - 0.5 : 0);
+                double z = pos.getZ() + 0.5 + face.getStepZ() * 0.52 + (face.getStepZ() == 0 ? random.nextDouble() - 0.5 : 0);
+                level.addParticle(STRAINED_SPARK, x, y, z, 0, 0.02, 0);
+            }
+            if (random.nextFloat() < 0.06f) {
+                level.playLocalSound(pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.25f, 0.55f + random.nextFloat() * 0.1f, false);
+            }
+        } else if (band == StrainBand.CRITICAL) {
+            int sparks = 2 + (int) ((strain - 0.75f) * 20);
+            for (int i = 0; i < sparks; i++) {
+                Direction face = Direction.getRandom(random);
+                double x = pos.getX() + 0.5 + face.getStepX() * 0.52 + (face.getStepX() == 0 ? random.nextDouble() - 0.5 : 0);
+                double y = pos.getY() + 0.5 + face.getStepY() * 0.52 + (face.getStepY() == 0 ? random.nextDouble() - 0.5 : 0);
+                double z = pos.getZ() + 0.5 + face.getStepZ() * 0.52 + (face.getStepZ() == 0 ? random.nextDouble() - 0.5 : 0);
+                level.addParticle(CRITICAL_SPARK, x, y, z, face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05);
+            }
+            if (random.nextFloat() < 0.18f) {
+                level.playLocalSound(pos, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.45f, 1.4f + random.nextFloat() * 0.4f, false);
+            }
+            if (random.nextFloat() < 0.12f) {
+                level.playLocalSound(pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.5f, 1.6f + random.nextFloat() * 0.3f, false);
+            }
         }
     }
 
@@ -106,7 +131,7 @@ public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<Cont
         if (heldItem.getItem() instanceof SoulGemItem) {
             if (!level.isClientSide) {
                 if (heldItem.has(DataComponents.ENTITY_DATA)) {
-                    if (!containmentBe.hasBoundSpirit() || containmentBe.isBreached()) {
+                    if (!containmentBe.hasBoundSpirit() && !containmentBe.isBreached()) {
                         CustomData customData = heldItem.get(DataComponents.ENTITY_DATA);
                         if (customData != null) {
                             CompoundTag tag = customData.copyTag();
@@ -125,6 +150,9 @@ public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<Cont
                                 return ItemInteractionResult.sidedSuccess(false);
                             }
                         }
+                    } else if (containmentBe.isBreached()) {
+                        player.displayClientMessage(Component.translatable("message.applied_demonology.must_repair_first"), true);
+                        return ItemInteractionResult.sidedSuccess(false);
                     }
                 } else {
                     if (containmentBe.hasBoundSpirit() && !containmentBe.isBreached()) {

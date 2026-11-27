@@ -2,12 +2,26 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "rolls": 1,
+      "rolls": 1.0,
       "entries": [
-        { "type": "minecraft:item", "name": "applied_demonology:containment_crafting_unit" }
+        {
+          "type": "minecraft:item",
+          "name": "applied_demonology:containment_crafting_unit",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "applied_demonology:bound_spirit"
+              ]
+            }
+          ]
+        }
       ],
       "conditions": [
-        { "condition": "minecraft:survives_explosion" }
+        {
+          "condition": "minecraft:survives_explosion"
+        }
       ]
     }
   ]
