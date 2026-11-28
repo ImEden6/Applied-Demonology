@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "applied_demonology:block/pact_stabilizer"
+    },
+    "active=true": {
+      "model": "applied_demonology:block/pact_stabilizer_active"
+    }
+  }
+}
