@@ -2,6 +2,7 @@ package com.mervyn.applieddemonology.registry;
 
 import com.mervyn.applieddemonology.AppliedDemonology;
 import com.mervyn.applieddemonology.block.ContainmentCraftingUnitBlock;
+import com.mervyn.applieddemonology.block.PactStabilizerBlock;
 import com.mervyn.applieddemonology.block.RitualPatternProviderBlock;
 import com.mervyn.applieddemonology.crafting.ContainmentCraftingUnitType;
 
@@ -19,4 +20,7 @@ public class ModBlocks {
 
     public static final DeferredBlock<RitualPatternProviderBlock> RITUAL_PATTERN_PROVIDER =
             BLOCKS.register("ritual_pattern_provider", RitualPatternProviderBlock::new);
+
+    public static final DeferredBlock<PactStabilizerBlock> PACT_STABILIZER =
+            BLOCKS.register("pact_stabilizer", PactStabilizerBlock::new);
 }

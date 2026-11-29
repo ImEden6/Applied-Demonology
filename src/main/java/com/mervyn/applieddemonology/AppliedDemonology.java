@@ -4,12 +4,16 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import com.mervyn.applieddemonology.command.DevCommands;
+import com.mervyn.applieddemonology.part.BindingStrainEmitterPart;
+import com.mervyn.applieddemonology.part.PactMonitorPart;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 import com.mervyn.applieddemonology.registry.ModBlocks;
+import com.mervyn.applieddemonology.registry.ModDataComponents;
 import com.mervyn.applieddemonology.registry.ModItems;
 
 import appeng.api.AECapabilities;
 import appeng.api.networking.IInWorldGridNodeHost;
+import appeng.api.parts.PartModels;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -38,14 +42,27 @@ public class AppliedDemonology {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.CONTAINMENT_CRAFTING_UNIT.get());
                         output.accept(ModItems.RITUAL_PATTERN_PROVIDER.get());
+                        output.accept(ModItems.PACT_STABILIZER.get());
+                        output.accept(ModItems.PACT_MONITOR.get());
+                        output.accept(ModItems.BINDING_STRAIN_EMITTER.get());
+                        output.accept(ModItems.PACT_SEAL.get());
+                        output.accept(ModItems.PACT_WAND.get());
                     })
                     .build());
 
     public AppliedDemonology(IEventBus modEventBus, ModContainer modContainer) {
+        ModDataComponents.DATA_COMPONENTS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
+
+        PartModels.registerModels(
+                PactMonitorPart.MODEL_FRONT_OFF,
+                PactMonitorPart.MODEL_FRONT_ON,
+                BindingStrainEmitterPart.MODEL_OFF,
+                BindingStrainEmitterPart.MODEL_ON
+        );
 
         modContainer.registerConfig(ModConfig.Type.SERVER, AppliedDemonologyConfig.SERVER_SPEC);
         modEventBus.addListener(this::registerCapabilities);
@@ -72,6 +89,12 @@ public class AppliedDemonology {
                 AECapabilities.GENERIC_INTERNAL_INV,
                 ModBlockEntities.RITUAL_PATTERN_PROVIDER.get(),
                 (be, context) -> be.getLogic().getReturnInv()
+        );
+
+        event.registerBlockEntity(
+                AECapabilities.IN_WORLD_GRID_NODE_HOST,
+                ModBlockEntities.PACT_STABILIZER.get(),
+                (be, context) -> (IInWorldGridNodeHost) be
         );
     }
 }
