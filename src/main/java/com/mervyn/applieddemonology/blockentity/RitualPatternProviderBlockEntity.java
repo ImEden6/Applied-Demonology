@@ -1,23 +1,25 @@
 package com.mervyn.applieddemonology.blockentity;
 
-import com.klikli_dev.occultism.common.blockentity.GoldenSacrificialBowlBlockEntity;
-import com.klikli_dev.occultism.common.blockentity.SacrificialBowlBlockEntity;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
 import com.mervyn.applieddemonology.block.RitualPatternProviderBlock;
+import com.mervyn.applieddemonology.crafting.RitualProviderTier;
 import com.mervyn.applieddemonology.logic.RitualPatternProviderLogic;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
-import com.mervyn.applieddemonology.registry.ModBlocks;
 
-import appeng.api.config.Actionable;
 import appeng.api.networking.security.IActionSource;
 import appeng.api.stacks.AEItemKey;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.helpers.patternprovider.PatternProviderLogic;
 import appeng.me.helpers.MachineSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity {
@@ -25,6 +27,7 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
 
     public RitualPatternProviderBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RITUAL_PATTERN_PROVIDER.get(), pos, blockState);
+        getMainNode().setExposedOnSides(EnumSet.of(Direction.DOWN));
     }
 
     @Override
@@ -37,57 +40,71 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
         return (RitualPatternProviderLogic) super.getLogic();
     }
 
+    public RitualProviderTier getTier() {
+        if (getBlockState().getBlock() instanceof RitualPatternProviderBlock rpp) {
+            return rpp.getTier();
+        }
+        return RitualProviderTier.BASE;
+    }
+
     @Override
     public AEItemKey getTerminalIcon() {
-        return AEItemKey.of(ModBlocks.RITUAL_PATTERN_PROVIDER.get());
+        return AEItemKey.of(getBlockState().getBlock());
     }
 
     @Override
     protected void writeToStream(RegistryFriendlyByteBuf data) {
         super.writeToStream(data);
-        ItemStack.OPTIONAL_STREAM_CODEC.encode(data, getLogic().getCastingItem());
+        RitualPatternProviderLogic logic = getLogic();
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(data, logic.getCastingItem());
+        ResourceLocation pentacle = logic.getDetectedPentacleId();
+        data.writeBoolean(pentacle != null);
+        if (pentacle != null) {
+            data.writeResourceLocation(pentacle);
+        }
+        List<BlockPos> secondary = logic.getCachedSecondaryBowlPositions();
+        data.writeVarInt(secondary.size());
+        for (BlockPos p : secondary) {
+            data.writeBlockPos(p);
+        }
+        List<BlockPos> active = logic.getActiveBowlPositions();
+        data.writeVarInt(active.size());
+        for (BlockPos p : active) {
+            data.writeBlockPos(p);
+        }
     }
 
     @Override
     protected boolean readFromStream(RegistryFriendlyByteBuf data) {
         boolean changed = super.readFromStream(data);
-        getLogic().setCastingItem(ItemStack.OPTIONAL_STREAM_CODEC.decode(data));
+        RitualPatternProviderLogic logic = getLogic();
+        logic.setCastingItem(ItemStack.OPTIONAL_STREAM_CODEC.decode(data));
+        logic.setDetectedPentacleId(data.readBoolean() ? data.readResourceLocation() : null);
+        int secCount = data.readVarInt();
+        List<BlockPos> secList = new ArrayList<>(secCount);
+        for (int i = 0; i < secCount; i++) {
+            secList.add(data.readBlockPos());
+        }
+        logic.setCachedSecondaryBowlPositions(secList);
+        int actCount = data.readVarInt();
+        List<BlockPos> actList = new ArrayList<>(actCount);
+        for (int i = 0; i < actCount; i++) {
+            actList.add(data.readBlockPos());
+        }
+        logic.setActiveBowlPositions(actList);
         return changed;
     }
 
     public void serverTick(Level level, BlockPos pos, BlockState state) {
         RitualPatternProviderLogic logic = getLogic();
-        if (state.getValue(RitualPatternProviderBlock.RITUAL_ACTIVE) != logic.isWaitingForOutput()) {
-            level.setBlock(pos, state.setValue(RitualPatternProviderBlock.RITUAL_ACTIVE, logic.isWaitingForOutput()), 3);
+        boolean changed = logic.serverTick(level, pos, this.actionSource);
+        boolean active = logic.isCasting();
+        if (state.getValue(RitualPatternProviderBlock.RITUAL_ACTIVE) != active) {
+            level.setBlock(pos, state.setValue(RitualPatternProviderBlock.RITUAL_ACTIVE, active), 3);
+            changed = true;
+        }
+        if (changed) {
             markForUpdate();
-        }
-        if (!logic.isWaitingForOutput()) {
-            return;
-        }
-
-        BlockPos outPos = logic.getCachedOutputBowlPos();
-        if (outPos != null) {
-            BlockEntity outBe = level.getBlockEntity(outPos);
-            if (outBe instanceof SacrificialBowlBlockEntity outBowl) {
-                ItemStack current = outBowl.itemStackHandler.getStackInSlot(0);
-                if (!current.isEmpty()) {
-                    var returnInv = logic.getReturnInv();
-                    var itemKey = AEItemKey.of(current);
-                    long canInsert = returnInv.insert(itemKey, current.getCount(), Actionable.SIMULATE, this.actionSource);
-                    if (canInsert > 0) {
-                        ItemStack extracted = outBowl.itemStackHandler.extractItem(0, (int) canInsert, false);
-                        if (!extracted.isEmpty()) {
-                            returnInv.insert(AEItemKey.of(extracted), extracted.getCount(), Actionable.MODULATE, this.actionSource);
-                        }
-                    }
-                    if (outBowl.itemStackHandler.getStackInSlot(0).isEmpty()) {
-                        logic.setWaitingForOutput(false);
-                    }
-                } else if (!(level.getBlockEntity(logic.getCachedGoldenBowlPos()) instanceof GoldenSacrificialBowlBlockEntity goldenBowl)
-                        || !goldenBowl.ritualActive) {
-                    logic.setWaitingForOutput(false);
-                }
-            }
         }
     }
 }

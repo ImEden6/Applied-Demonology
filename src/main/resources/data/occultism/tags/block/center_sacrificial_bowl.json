@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "applied_demonology:ritual_pattern_provider",
+    "applied_demonology:iesnium_ritual_pattern_provider",
+    "applied_demonology:eldritch_ritual_pattern_provider"
+  ]
+}

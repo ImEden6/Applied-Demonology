@@ -53,6 +53,10 @@ public class AppliedDemonologyConfig {
         public final ModConfigSpec.DoubleValue processingChamberAePerTick;
         public final ModConfigSpec.DoubleValue processingChamberStrainMultiplier;
 
+        public final ModConfigSpec.DoubleValue ritualProviderTier1Speed;
+        public final ModConfigSpec.DoubleValue ritualProviderTier2Speed;
+        public final ModConfigSpec.DoubleValue ritualProviderTier3Speed;
+
         public ServerConfig(ModConfigSpec.Builder builder) {
             builder.push("containment_crafting_unit");
 
@@ -111,6 +115,12 @@ public class AppliedDemonologyConfig {
             builder.push("spirit_processing_chamber");
             processingChamberAePerTick = builder.defineInRange("aePerTick", 32.0, 0.0, 10000.0);
             processingChamberStrainMultiplier = builder.defineInRange("strainMultiplier", 1.0, 0.0, 100.0);
+            builder.pop();
+
+            builder.push("ritual_pattern_provider");
+            ritualProviderTier1Speed = builder.defineInRange("tier1SpeedMultiplier", 1.0, 0.1, 100.0);
+            ritualProviderTier2Speed = builder.defineInRange("tier2SpeedMultiplier", 2.0, 0.1, 100.0);
+            ritualProviderTier3Speed = builder.defineInRange("tier3SpeedMultiplier", 4.0, 0.1, 100.0);
             builder.pop();
         }
     }

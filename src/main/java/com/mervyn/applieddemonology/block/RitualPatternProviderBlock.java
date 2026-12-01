@@ -3,6 +3,7 @@ package com.mervyn.applieddemonology.block;
 import org.jetbrains.annotations.Nullable;
 
 import com.mervyn.applieddemonology.blockentity.RitualPatternProviderBlockEntity;
+import com.mervyn.applieddemonology.crafting.RitualProviderTier;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 
 import appeng.block.AEBaseEntityBlock;
@@ -32,13 +33,22 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class RitualPatternProviderBlock extends AEBaseEntityBlock<RitualPatternProviderBlockEntity> {
     public static final BooleanProperty RITUAL_ACTIVE = BooleanProperty.create("ritual_active");
 
-    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 12, 16);
-    private static final double[][] CANDLES = {{2, 2}, {14, 2}, {2, 14}, {14, 14}};
+    private static final VoxelShape SHAPE_BASE = Block.box(0, 0, 0, 16, 9, 16);
+    private static final VoxelShape SHAPE_IESNIUM = Block.box(1, 0, 1, 15, 14, 15);
+    private static final VoxelShape SHAPE_ELDRITCH = Block.box(1, 0, 1, 15, 10, 15);
 
-    public RitualPatternProviderBlock() {
+    private final RitualProviderTier tier;
+
+    public RitualPatternProviderBlock(RitualProviderTier tier) {
         super(metalProps().noOcclusion());
-        this.registerDefaultState(defaultBlockState().setValue(RITUAL_ACTIVE, false)
+        this.tier = tier;
+        this.registerDefaultState(defaultBlockState()
+                .setValue(RITUAL_ACTIVE, false)
                 .setValue(PatternProviderBlock.PUSH_DIRECTION, PushDirection.ALL));
+    }
+
+    public RitualProviderTier getTier() {
+        return tier;
     }
 
     @Override
@@ -49,7 +59,11 @@ public class RitualPatternProviderBlock extends AEBaseEntityBlock<RitualPatternP
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return switch (this.tier) {
+            case BASE -> SHAPE_BASE;
+            case IESNIUM -> SHAPE_IESNIUM;
+            case ELDRITCH -> SHAPE_ELDRITCH;
+        };
     }
 
     @Override
@@ -57,12 +71,13 @@ public class RitualPatternProviderBlock extends AEBaseEntityBlock<RitualPatternP
         if (!state.getValue(RITUAL_ACTIVE)) {
             return;
         }
-        double[] candle = CANDLES[random.nextInt(CANDLES.length)];
-        level.addParticle(ParticleTypes.SMALL_FLAME, pos.getX() + candle[0] / 16.0, pos.getY() + 1.15,
-                pos.getZ() + candle[1] / 16.0, 0, 0, 0);
-        if (random.nextInt(3) == 0) {
-            level.addParticle(ParticleTypes.WITCH, pos.getX() + 0.2 + random.nextDouble() * 0.6, pos.getY() + 0.8,
-                    pos.getZ() + 0.2 + random.nextDouble() * 0.6, 0, 0.05, 0);
+        if (random.nextInt(2) == 0) {
+            level.addParticle(ParticleTypes.WITCH, pos.getX() + 0.25 + random.nextDouble() * 0.5, pos.getY() + 0.85,
+                    pos.getZ() + 0.25 + random.nextDouble() * 0.5, 0, 0.05, 0);
+        }
+        if (this.tier == RitualProviderTier.ELDRITCH && random.nextInt(3) == 0) {
+            level.addParticle(ParticleTypes.ENCHANT, pos.getX() + 0.5, pos.getY() + 1.15, pos.getZ() + 0.5,
+                    (random.nextDouble() - 0.5) * 0.5, 0.2, (random.nextDouble() - 0.5) * 0.5);
         }
     }
 

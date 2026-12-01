@@ -1,10 +1,7 @@
 {
   "variants": {
-    "ritual_active=false": {
+    "": {
       "model": "applied_demonology:block/ritual_pattern_provider"
-    },
-    "ritual_active=true": {
-      "model": "applied_demonology:block/ritual_pattern_provider_active"
     }
   }
 }
