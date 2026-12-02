@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "active=false,breached=false": {
+      "model": "applied_demonology:block/spirit_processing_chamber"
+    },
+    "active=true,breached=false": {
+      "model": "applied_demonology:block/spirit_processing_chamber_active"
+    },
+    "active=false,breached=true": {
+      "model": "applied_demonology:block/spirit_processing_chamber_breached"
+    },
+    "active=true,breached=true": {
+      "model": "applied_demonology:block/spirit_processing_chamber_breached"
+    }
+  }
+}

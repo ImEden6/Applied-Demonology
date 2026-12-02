@@ -24,9 +24,21 @@ public class ModItems {
             ITEMS.register("ritual_pattern_provider",
                     () -> new AEBaseBlockItem(ModBlocks.RITUAL_PATTERN_PROVIDER.get(), new Item.Properties()));
 
+    public static final DeferredItem<BlockItem> IESNIUM_RITUAL_PATTERN_PROVIDER =
+            ITEMS.register("iesnium_ritual_pattern_provider",
+                    () -> new AEBaseBlockItem(ModBlocks.IESNIUM_RITUAL_PATTERN_PROVIDER.get(), new Item.Properties()));
+
+    public static final DeferredItem<BlockItem> ELDRITCH_RITUAL_PATTERN_PROVIDER =
+            ITEMS.register("eldritch_ritual_pattern_provider",
+                    () -> new AEBaseBlockItem(ModBlocks.ELDRITCH_RITUAL_PATTERN_PROVIDER.get(), new Item.Properties()));
+
     public static final DeferredItem<BlockItem> PACT_STABILIZER =
             ITEMS.register("pact_stabilizer",
                     () -> new AEBaseBlockItem(ModBlocks.PACT_STABILIZER.get(), new Item.Properties()));
+
+    public static final DeferredItem<BlockItem> SPIRIT_PROCESSING_CHAMBER =
+            ITEMS.register("spirit_processing_chamber",
+                    () -> new AEBaseBlockItem(ModBlocks.SPIRIT_PROCESSING_CHAMBER.get(), new Item.Properties()));
 
     public static final DeferredItem<PactSealItem> PACT_SEAL =
             ITEMS.register("pact_seal", PactSealItem::new);

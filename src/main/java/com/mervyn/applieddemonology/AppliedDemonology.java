@@ -42,6 +42,9 @@ public class AppliedDemonology {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.CONTAINMENT_CRAFTING_UNIT.get());
                         output.accept(ModItems.RITUAL_PATTERN_PROVIDER.get());
+                        output.accept(ModItems.IESNIUM_RITUAL_PATTERN_PROVIDER.get());
+                        output.accept(ModItems.ELDRITCH_RITUAL_PATTERN_PROVIDER.get());
+                        output.accept(ModItems.SPIRIT_PROCESSING_CHAMBER.get());
                         output.accept(ModItems.PACT_STABILIZER.get());
                         output.accept(ModItems.PACT_MONITOR.get());
                         output.accept(ModItems.BINDING_STRAIN_EMITTER.get());
@@ -95,6 +98,18 @@ public class AppliedDemonology {
                 AECapabilities.IN_WORLD_GRID_NODE_HOST,
                 ModBlockEntities.PACT_STABILIZER.get(),
                 (be, context) -> (IInWorldGridNodeHost) be
+        );
+
+        event.registerBlockEntity(
+                AECapabilities.IN_WORLD_GRID_NODE_HOST,
+                ModBlockEntities.SPIRIT_PROCESSING_CHAMBER.get(),
+                (be, context) -> (IInWorldGridNodeHost) be
+        );
+
+        event.registerBlockEntity(
+                AECapabilities.CRAFTING_MACHINE,
+                ModBlockEntities.SPIRIT_PROCESSING_CHAMBER.get(),
+                (be, context) -> be
         );
     }
 }
