@@ -16,10 +16,14 @@
       "textures": {
         "tex": "applied_demonology:block/containment_unit"
       }
+    },
+    "runes": {
+      "parent": "applied_demonology:block/containment_crafting_unit_runes"
     }
   },
   "item_render_order": [
     "frame",
-    "glass"
+    "glass",
+    "runes"
   ]
 }

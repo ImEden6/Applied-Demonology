@@ -1,6 +1,22 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
-    "all": "applied_demonology:block/containment_unit_glow"
-  }
+    "particle": "applied_demonology:block/containment_unit"
+  },
+  "children": {
+    "base": {
+      "parent": "minecraft:block/cube_all",
+      "textures": {
+        "all": "applied_demonology:block/containment_unit"
+      }
+    },
+    "runes": {
+      "parent": "applied_demonology:block/containment_crafting_unit_runes"
+    }
+  },
+  "item_render_order": [
+    "base",
+    "runes"
+  ]
 }
