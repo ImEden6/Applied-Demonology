@@ -1,0 +1,34 @@
+{
+  "type": "occultism:ritual",
+  "activation_item": {
+    "item": "occultism:book_of_binding_bound_foliot"
+  },
+  "duration": 60,
+  "ingredients": [
+    {
+      "item": "ae2:crafting_accelerator"
+    },
+    {
+      "item": "ae2:quartz_vibrant_glass"
+    },
+    {
+      "item": "occultism:spirit_attuned_gem"
+    },
+    {
+      "item": "occultism:otherstone"
+    },
+    {
+      "item": "occultism:otherstone"
+    }
+  ],
+  "pentacle_id": "occultism:craft_foliot",
+  "result": {
+    "count": 1,
+    "id": "applied_demonology:containment_crafting_unit"
+  },
+  "ritual_dummy": {
+    "count": 1,
+    "id": "applied_demonology:containment_crafting_unit"
+  },
+  "ritual_type": "occultism:craft"
+}

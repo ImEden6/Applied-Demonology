@@ -1,0 +1,34 @@
+{
+  "type": "occultism:ritual",
+  "activation_item": {
+    "item": "occultism:book_of_binding_bound_marid"
+  },
+  "duration": 150,
+  "ingredients": [
+    {
+      "item": "applied_demonology:iesnium_ritual_pattern_provider"
+    },
+    {
+      "item": "minecraft:nether_star"
+    },
+    {
+      "tag": "c:storage_blocks/iesnium"
+    },
+    {
+      "item": "ae2:fluix_block"
+    },
+    {
+      "item": "occultism:spirit_attuned_crystal"
+    }
+  ],
+  "pentacle_id": "occultism:craft_marid",
+  "result": {
+    "count": 1,
+    "id": "applied_demonology:eldritch_ritual_pattern_provider"
+  },
+  "ritual_dummy": {
+    "count": 1,
+    "id": "applied_demonology:eldritch_ritual_pattern_provider"
+  },
+  "ritual_type": "occultism:craft"
+}

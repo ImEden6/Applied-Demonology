@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  S",
+    " F ",
+    "I  "
+  ],
+  "key": {
+    "S": {
+      "item": "occultism:spirit_attuned_gem"
+    },
+    "F": {
+      "item": "ae2:fluix_crystal"
+    },
+    "I": {
+      "tag": "c:ingots/gold"
+    }
+  },
+  "result": {
+    "id": "applied_demonology:pact_wand",
+    "count": 1
+  }
+}

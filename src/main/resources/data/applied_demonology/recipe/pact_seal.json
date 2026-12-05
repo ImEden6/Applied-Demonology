@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "QSQ",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "tag": "c:nuggets/gold"
+    },
+    "Q": {
+      "item": "ae2:quartz_glass"
+    },
+    "S": {
+      "item": "occultism:spirit_attuned_gem"
+    }
+  },
+  "result": {
+    "id": "applied_demonology:pact_seal",
+    "count": 4
+  }
+}

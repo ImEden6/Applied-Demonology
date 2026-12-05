@@ -1,0 +1,34 @@
+{
+  "type": "occultism:ritual",
+  "activation_item": {
+    "item": "occultism:book_of_binding_bound_afrit"
+  },
+  "duration": 120,
+  "ingredients": [
+    {
+      "item": "applied_demonology:ritual_pattern_provider"
+    },
+    {
+      "tag": "c:ingots/iesnium"
+    },
+    {
+      "tag": "c:ingots/iesnium"
+    },
+    {
+      "item": "occultism:spirit_attuned_crystal"
+    },
+    {
+      "item": "ae2:fluix_block"
+    }
+  ],
+  "pentacle_id": "occultism:craft_afrit",
+  "result": {
+    "count": 1,
+    "id": "applied_demonology:iesnium_ritual_pattern_provider"
+  },
+  "ritual_dummy": {
+    "count": 1,
+    "id": "applied_demonology:iesnium_ritual_pattern_provider"
+  },
+  "ritual_type": "occultism:craft"
+}
