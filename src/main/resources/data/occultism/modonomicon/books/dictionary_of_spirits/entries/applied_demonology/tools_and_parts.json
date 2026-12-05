@@ -1,0 +1,52 @@
+{
+  "background_u_index": 0,
+  "background_v_index": 0,
+  "category": "applied_demonology",
+  "condition": {
+    "type": "modonomicon:none"
+  },
+  "description": "book.occultism.dictionary_of_spirits.applied_demonology.tools_and_parts.description",
+  "hide_while_locked": false,
+  "icon": {
+    "item": "applied_demonology:pact_wand"
+  },
+  "name": "book.occultism.dictionary_of_spirits.applied_demonology.tools_and_parts.name",
+  "pages": [
+    {
+      "type": "modonomicon:spotlight",
+      "anchor": "",
+      "condition": {
+        "type": "modonomicon:none"
+      },
+      "item": {
+        "item": "applied_demonology:pact_monitor"
+      },
+      "text": "book.occultism.dictionary_of_spirits.applied_demonology.tools_and_parts.monitor.text",
+      "title": ""
+    },
+    {
+      "type": "modonomicon:spotlight",
+      "anchor": "",
+      "condition": {
+        "type": "modonomicon:none"
+      },
+      "item": {
+        "item": "applied_demonology:binding_strain_emitter"
+      },
+      "text": "book.occultism.dictionary_of_spirits.applied_demonology.tools_and_parts.emitter.text",
+      "title": ""
+    }
+  ],
+  "parents": [
+    {
+      "draw_arrow": true,
+      "entry": "applied_demonology/overview",
+      "line_enabled": true,
+      "line_reversed": false
+    }
+  ],
+  "show_when_any_parent_unlocked": false,
+  "sort_number": 5,
+  "x": 0,
+  "y": 3
+}

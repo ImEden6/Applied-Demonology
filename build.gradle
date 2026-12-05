@@ -151,6 +151,7 @@ dependencies {
 
     compileOnly "maven.modrinth:jade:${project.jade_version}"
     runtimeOnly "maven.modrinth:jade:${project.jade_version}"
+    compileOnly "dev.emi:emi-neoforge:${project.emi_version}"
     runtimeOnly "dev.emi:emi-neoforge:${project.emi_version}"
 }
 
