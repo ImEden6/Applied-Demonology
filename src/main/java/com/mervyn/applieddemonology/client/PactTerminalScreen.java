@@ -90,8 +90,16 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         int startY = cursorY;
 
         if (snap.cpus().isEmpty() && snap.chambers().isEmpty() && snap.rituals().isEmpty()) {
-            gfx.drawCenteredString(this.font, Component.translatable("screen.applied_demonology.pact_terminal.empty"),
-                    viewX + VIEW_W / 2, viewY + VIEW_H / 2 - 4, TEXT_MUTED);
+            var lines = this.font.split(
+                    Component.translatable("screen.applied_demonology.pact_terminal.empty"),
+                    VIEW_W - 16);
+            int totalH = lines.size() * this.font.lineHeight;
+            int lineY = viewY + (VIEW_H - totalH) / 2;
+            for (var line : lines) {
+                int lw = this.font.width(line);
+                gfx.drawString(this.font, line, viewX + (VIEW_W - lw) / 2, lineY, TEXT_MUTED, false);
+                lineY += this.font.lineHeight;
+            }
         } else {
             if (!snap.cpus().isEmpty()) {
                 cursorY = drawHeaderRow(gfx, viewX, cursorY,

@@ -7,7 +7,7 @@ import com.mervyn.applieddemonology.part.PactTerminalPart;
 import com.mervyn.applieddemonology.registry.ModMenus;
 
 import appeng.api.networking.IGrid;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -23,17 +23,18 @@ public class PactTerminalMenu extends AbstractContainerMenu {
     private PactNetworkSnapshot snapshot = PactNetworkSnapshot.EMPTY;
     private int syncTicks = 0;
 
-    public PactTerminalMenu(int containerId, Inventory playerInv, FriendlyByteBuf extraData) {
+    public PactTerminalMenu(int containerId, Inventory playerInv, RegistryFriendlyByteBuf extraData) {
         super(ModMenus.PACT_TERMINAL.get(), containerId);
         this.part = null;
         this.serverPlayer = null;
+        this.snapshot = PactNetworkSnapshot.STREAM_CODEC.decode(extraData);
     }
 
-    public PactTerminalMenu(int containerId, Inventory playerInv, PactTerminalPart part) {
+    public PactTerminalMenu(int containerId, Inventory playerInv, PactTerminalPart part, PactNetworkSnapshot initial) {
         super(ModMenus.PACT_TERMINAL.get(), containerId);
         this.part = part;
         this.serverPlayer = playerInv.player instanceof ServerPlayer sp ? sp : null;
-        pushSnapshot();
+        this.snapshot = initial;
     }
 
     public PactNetworkSnapshot getSnapshot() {

@@ -1,7 +1,10 @@
 package com.mervyn.applieddemonology.part;
 
 import com.mervyn.applieddemonology.AppliedDemonology;
+import com.mervyn.applieddemonology.menu.PactNetworkSnapshot;
 import com.mervyn.applieddemonology.menu.PactTerminalMenu;
+
+import appeng.api.networking.IGrid;
 
 import appeng.api.parts.IPartItem;
 import appeng.api.parts.IPartModel;
@@ -32,12 +35,16 @@ public class PactTerminalPart extends AbstractDisplayPart {
 
     private void openScreen(Player player) {
         if (!isClientSide() && player instanceof ServerPlayer serverPlayer) {
+            IGrid grid = getMainNode().getGrid();
+            PactNetworkSnapshot initial = (grid != null && isActive())
+                    ? PactNetworkSnapshot.capture(grid)
+                    : PactNetworkSnapshot.EMPTY;
             serverPlayer.openMenu(
                     new SimpleMenuProvider(
-                            (id, inv, p) -> new PactTerminalMenu(id, inv, this),
+                            (id, inv, p) -> new PactTerminalMenu(id, inv, this, initial),
                             Component.translatable("item.applied_demonology.pact_terminal")
                     ),
-                    buf -> {}
+                    buf -> PactNetworkSnapshot.STREAM_CODEC.encode(buf, initial)
             );
         }
     }
