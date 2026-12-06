@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ae2:terminal"
+    },
+    {
+      "item": "occultism:spirit_attuned_gem"
+    },
+    {
+      "item": "occultism:otherstone"
+    }
+  ],
+  "result": {
+    "id": "applied_demonology:pact_terminal",
+    "count": 1
+  }
+}

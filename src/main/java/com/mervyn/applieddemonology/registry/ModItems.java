@@ -5,6 +5,7 @@ import com.mervyn.applieddemonology.item.PactSealItem;
 import com.mervyn.applieddemonology.item.PactWandItem;
 import com.mervyn.applieddemonology.part.BindingStrainEmitterPart;
 import com.mervyn.applieddemonology.part.PactMonitorPart;
+import com.mervyn.applieddemonology.part.PactTerminalPart;
 
 import appeng.block.AEBaseBlockItem;
 import appeng.items.parts.PartItem;
@@ -49,6 +50,10 @@ public class ModItems {
     public static final DeferredItem<PartItem<PactMonitorPart>> PACT_MONITOR =
             ITEMS.register("pact_monitor",
                     () -> new PartItem<>(new Item.Properties(), PactMonitorPart.class, PactMonitorPart::new));
+
+    public static final DeferredItem<PartItem<PactTerminalPart>> PACT_TERMINAL =
+            ITEMS.register("pact_terminal",
+                    () -> new PartItem<>(new Item.Properties(), PactTerminalPart.class, PactTerminalPart::new));
 
     public static final DeferredItem<PartItem<BindingStrainEmitterPart>> BINDING_STRAIN_EMITTER =
             ITEMS.register("binding_strain_emitter",

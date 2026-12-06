@@ -28,6 +28,7 @@ Crafted on a regular Crafting Table:
 
 - **Pact Seal** (stack 64): Vents `50%` Binding Strain on an intact machine, or repairs a Breached machine in-place and recalls its escaped spirit if still alive nearby.
 - **Pact Wand**: Links a Bound Spirit machine or Crafting CPU to a Pact Monitor or Binding Strain Emitter. Linking it to a Ritual Pattern Provider highlights its discovered Sacrificial Bowls while held.
+- **Pact Terminal**: Cable-mounted overview terminal showing every Bound Spirit Crafting CPU (grouped with per-spirit tier chips), Spirit Processing Chamber, and Ritual Pattern Provider on the ME network, with click-to-highlight.
 - **Pact Monitor**: Cable-mounted display panel showing bound spirit, Binding Strain band/bar, and Breach status in-world.
 - **Binding Strain Emitter**: Link with a Pact Wand and right-click with an empty hand to cycle thresholds (`25%`, `50%`, `75%`, `90%`). Emits redstone out of its tip and shows live strain vs threshold.
 

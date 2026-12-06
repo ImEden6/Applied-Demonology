@@ -89,8 +89,8 @@ public final class PactMonitorRenderer {
         float fillRight = left + (right - left) * clamped;
 
         Matrix4f mat = poseStack.last().pose();
-        VertexConsumer vc = buffers.getBuffer(RenderType.gui());
-        fillRect(vc, mat, left, top, right, bottom, 0xCC1A1A22);
+        VertexConsumer vc = buffers.getBuffer(ModRenderTypes.siphonBeam());
+        fillRect(vc, mat, left, top, right, bottom, 0xFF2B2538);
         if (clamped > 0.0f) {
             fillRect(vc, mat, left + 1.0f, top + 1.0f, Math.max(left + 1.0f, fillRight - 1.0f), bottom - 1.0f, argb);
         }

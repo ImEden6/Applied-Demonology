@@ -3,12 +3,15 @@ package com.mervyn.applieddemonology;
 import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
+import com.mervyn.applieddemonology.network.PactSnapshotPayload;
 import com.mervyn.applieddemonology.part.BindingStrainEmitterPart;
 import com.mervyn.applieddemonology.part.PactMonitorPart;
+import com.mervyn.applieddemonology.part.PactTerminalPart;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 import com.mervyn.applieddemonology.registry.ModBlocks;
 import com.mervyn.applieddemonology.registry.ModDataComponents;
 import com.mervyn.applieddemonology.registry.ModItems;
+import com.mervyn.applieddemonology.registry.ModMenus;
 
 import appeng.api.AECapabilities;
 import appeng.api.networking.IInWorldGridNodeHost;
@@ -21,6 +24,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -43,6 +47,7 @@ public class AppliedDemonology {
                         output.accept(ModItems.ELDRITCH_RITUAL_PATTERN_PROVIDER.get());
                         output.accept(ModItems.SPIRIT_PROCESSING_CHAMBER.get());
                         output.accept(ModItems.PACT_STABILIZER.get());
+                        output.accept(ModItems.PACT_TERMINAL.get());
                         output.accept(ModItems.PACT_MONITOR.get());
                         output.accept(ModItems.BINDING_STRAIN_EMITTER.get());
                         output.accept(ModItems.PACT_SEAL.get());
@@ -55,17 +60,29 @@ public class AppliedDemonology {
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        ModMenus.MENUS.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
 
         PartModels.registerModels(
                 PactMonitorPart.MODEL_FRONT_OFF,
                 PactMonitorPart.MODEL_FRONT_ON,
+                PactTerminalPart.MODEL_FRONT_OFF,
+                PactTerminalPart.MODEL_FRONT_ON,
                 BindingStrainEmitterPart.MODEL_OFF,
                 BindingStrainEmitterPart.MODEL_ON
         );
 
         modContainer.registerConfig(ModConfig.Type.SERVER, AppliedDemonologyConfig.SERVER_SPEC);
         modEventBus.addListener(this::registerCapabilities);
+        modEventBus.addListener(this::registerPayloads);
+    }
+
+    private void registerPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(
+                PactSnapshotPayload.TYPE,
+                PactSnapshotPayload.STREAM_CODEC,
+                PactSnapshotPayload::handleClient
+        );
     }
 
     private void registerCapabilities(RegisterCapabilitiesEvent event) {

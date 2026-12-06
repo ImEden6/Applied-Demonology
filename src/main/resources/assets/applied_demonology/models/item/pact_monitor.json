@@ -1,9 +1,9 @@
 {
   "parent": "ae2:item/display_base",
   "textures": {
-    "front": "ae2:part/storage_monitor",
-    "front_bright": "ae2:part/storage_monitor_bright",
-    "front_medium": "ae2:part/storage_monitor_medium",
-    "front_dark": "ae2:part/storage_monitor_dark_locked"
+    "front": "applied_demonology:part/pact_monitor_on",
+    "front_bright": "applied_demonology:part/pact_monitor_on",
+    "front_medium": "applied_demonology:part/pact_monitor_on",
+    "front_dark": "applied_demonology:part/pact_monitor_off"
   }
 }

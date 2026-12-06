@@ -57,6 +57,7 @@ public final class ModTooltips {
         if (item == ModItems.ELDRITCH_RITUAL_PATTERN_PROVIDER.get()) return "eldritch_ritual_pattern_provider";
         if (item == ModItems.SPIRIT_PROCESSING_CHAMBER.get()) return "spirit_processing_chamber";
         if (item == ModItems.PACT_STABILIZER.get()) return "pact_stabilizer";
+        if (item == ModItems.PACT_TERMINAL.get()) return "pact_terminal";
         if (item == ModItems.PACT_MONITOR.get()) return "pact_monitor";
         if (item == ModItems.BINDING_STRAIN_EMITTER.get()) return "binding_strain_emitter";
         if (item == ModItems.PACT_SEAL.get()) return "pact_seal";

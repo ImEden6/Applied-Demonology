@@ -1,0 +1,9 @@
+{
+  "parent": "ae2:item/display_base",
+  "textures": {
+    "front": "applied_demonology:part/pact_terminal_on",
+    "front_bright": "applied_demonology:part/pact_terminal_on",
+    "front_medium": "applied_demonology:part/pact_terminal_on",
+    "front_dark": "applied_demonology:part/pact_terminal_off"
+  }
+}
