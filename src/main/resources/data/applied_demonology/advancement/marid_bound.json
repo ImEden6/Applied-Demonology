@@ -1,0 +1,23 @@
+{
+  "parent": "applied_demonology:pact_stabilizer",
+  "display": {
+    "icon": {
+      "id": "occultism:soul_gem"
+    },
+    "title": {
+      "translate": "advancement.applied_demonology.marid_bound.title"
+    },
+    "description": {
+      "translate": "advancement.applied_demonology.marid_bound.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "bound_marid": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

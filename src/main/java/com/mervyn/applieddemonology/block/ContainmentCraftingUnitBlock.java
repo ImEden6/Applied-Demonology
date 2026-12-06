@@ -6,6 +6,7 @@ import org.joml.Vector3f;
 import com.klikli_dev.occultism.common.item.tool.SoulGemItem;
 import com.klikli_dev.occultism.util.EntityUtil;
 import com.mervyn.applieddemonology.blockentity.ContainmentCraftingBlockEntity;
+import com.mervyn.applieddemonology.crafting.SpiritBreachHelper;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
 import com.mervyn.applieddemonology.crafting.StrainBand;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
@@ -139,6 +140,9 @@ public class ContainmentCraftingUnitBlock extends AbstractCraftingUnitBlock<Cont
                             SpiritTier tier = SpiritTier.fromEntityType(type);
                             if (tier != SpiritTier.NONE) {
                                 containmentBe.bindSpirit(tag, tier);
+                                if (tier == SpiritTier.MARID) {
+                                    SpiritBreachHelper.awardAdvancement(player, "marid_bound", "bound_marid");
+                                }
                                 heldItem.remove(DataComponents.ENTITY_DATA);
                                 player.setItemInHand(hand, heldItem);
                                 Component tierLabel = Component.translatable("spirit_tier.applied_demonology." + tier.getSerializedName());

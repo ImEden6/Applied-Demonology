@@ -10,11 +10,16 @@ import com.klikli_dev.occultism.common.entity.spirit.FoliotEntity;
 import com.klikli_dev.occultism.common.entity.spirit.MaridUnboundEntity;
 import com.klikli_dev.occultism.registry.OccultismEntities;
 
+import com.mervyn.applieddemonology.AppliedDemonology;
+
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -130,5 +135,15 @@ public final class SpiritBreachHelper {
             return raw.substring(1, raw.length() - 1);
         }
         return raw;
+    }
+
+    public static void awardAdvancement(@Nullable Player player, String advancementPath, String criterion) {
+        if (player instanceof ServerPlayer serverPlayer && serverPlayer.getServer() != null) {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(AppliedDemonology.MODID, advancementPath);
+            AdvancementHolder holder = serverPlayer.getServer().getAdvancements().get(id);
+            if (holder != null) {
+                serverPlayer.getAdvancements().award(holder, criterion);
+            }
+        }
     }
 }

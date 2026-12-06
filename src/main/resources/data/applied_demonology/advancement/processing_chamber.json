@@ -1,0 +1,32 @@
+{
+  "parent": "applied_demonology:root",
+  "display": {
+    "icon": {
+      "id": "applied_demonology:spirit_processing_chamber"
+    },
+    "title": {
+      "translate": "advancement.applied_demonology.processing_chamber.title"
+    },
+    "description": {
+      "translate": "advancement.applied_demonology.processing_chamber.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_chamber": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "applied_demonology:spirit_processing_chamber"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

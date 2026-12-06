@@ -1,0 +1,32 @@
+{
+  "parent": "applied_demonology:containment_unit",
+  "display": {
+    "icon": {
+      "id": "applied_demonology:pact_stabilizer"
+    },
+    "title": {
+      "translate": "advancement.applied_demonology.pact_stabilizer.title"
+    },
+    "description": {
+      "translate": "advancement.applied_demonology.pact_stabilizer.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_stabilizer": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "applied_demonology:pact_stabilizer"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

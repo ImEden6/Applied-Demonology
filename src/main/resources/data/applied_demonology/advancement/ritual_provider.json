@@ -1,0 +1,32 @@
+{
+  "parent": "applied_demonology:root",
+  "display": {
+    "icon": {
+      "id": "applied_demonology:ritual_pattern_provider"
+    },
+    "title": {
+      "translate": "advancement.applied_demonology.ritual_provider.title"
+    },
+    "description": {
+      "translate": "advancement.applied_demonology.ritual_provider.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_provider": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "applied_demonology:ritual_pattern_provider"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

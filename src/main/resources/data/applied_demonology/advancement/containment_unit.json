@@ -1,0 +1,32 @@
+{
+  "parent": "applied_demonology:root",
+  "display": {
+    "icon": {
+      "id": "applied_demonology:containment_crafting_unit"
+    },
+    "title": {
+      "translate": "advancement.applied_demonology.containment_unit.title"
+    },
+    "description": {
+      "translate": "advancement.applied_demonology.containment_unit.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "has_unit": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "applied_demonology:containment_crafting_unit"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

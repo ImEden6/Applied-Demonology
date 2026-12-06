@@ -2,6 +2,7 @@ package com.mervyn.applieddemonology.item;
 
 import com.mervyn.applieddemonology.AppliedDemonologyConfig;
 import com.mervyn.applieddemonology.crafting.IBoundSpiritMachine;
+import com.mervyn.applieddemonology.crafting.SpiritBreachHelper;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -37,6 +38,7 @@ public class PactSealItem extends Item {
         if (machine.isBreached()) {
             if (!level.isClientSide) {
                 boolean recalled = machine.repairBreach(level, pos);
+                SpiritBreachHelper.awardAdvancement(player, "breach_repaired", "repaired");
                 if (player == null || !player.getAbilities().instabuild) {
                     stack.shrink(1);
                 }

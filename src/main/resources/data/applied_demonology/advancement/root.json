@@ -1,0 +1,33 @@
+{
+  "display": {
+    "icon": {
+      "id": "applied_demonology:containment_crafting_unit"
+    },
+    "title": {
+      "translate": "advancement.applied_demonology.root.title"
+    },
+    "description": {
+      "translate": "advancement.applied_demonology.root.description"
+    },
+    "background": "minecraft:textures/block/polished_deepslate.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "has_occult_or_me": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "occultism:spirit_attuned_gem",
+              "ae2:fluix_crystal"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
