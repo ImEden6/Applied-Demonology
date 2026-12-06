@@ -3,7 +3,7 @@ package com.mervyn.applieddemonology.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.mervyn.applieddemonology.crafting.RitualProviderTier;
+import com.mervyn.applieddemonology.AppliedDemonology;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
 import com.mervyn.applieddemonology.crafting.StrainBand;
 import com.mervyn.applieddemonology.menu.PactNetworkSnapshot;
@@ -21,18 +21,27 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
 public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu> {
-    private static final int PANEL_FACE = 0xFF2B2636;
-    private static final int PANEL_LIGHT = 0xFF4C455E;
-    private static final int PANEL_DARK = 0xFF17141F;
-    private static final int OUTLINE_BLACK = 0xFF0A090E;
-    private static final int WELL_BG = 0xFF191622;
-    private static final int WELL_DARK = 0xFF0E0C14;
-    private static final int WELL_LIGHT = 0xFF3E384D;
-    private static final int ROW_HOVER = 0xFF252133;
-    private static final int SLOT_BG = 0xFF221E2C;
-    private static final int BRASS = 0xFFC2923E;
-    private static final int TEXT_LIGHT = 0xFFE6E0EE;
-    private static final int TEXT_MUTED = 0xFF9B92AC;
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
+            AppliedDemonology.MODID, "textures/gui/pact_terminal.png");
+    private static final int TEX_W = 256;
+    private static final int TEX_H = 256;
+
+    private static final int VIEW_OFF_X = 9;
+    private static final int VIEW_OFF_Y = 20;
+    private static final int VIEW_W = 202;
+    private static final int VIEW_H = 169;
+
+    private static final int TRACK_OFF_X = 218;
+    private static final int TRACK_OFF_Y = 19;
+    private static final int TRACK_W = 12;
+    private static final int TRACK_H = 171;
+    private static final int THUMB_W = 12;
+    private static final int THUMB_H = 15;
+    private static final int THUMB_TRAVEL = TRACK_H - THUMB_H;
+
+    private static final int TEXT_PARCHMENT = 0xFFF0ECE1;
+    private static final int TEXT_MUTED = 0xFF9E95B0;
+    private static final int TEXT_HEADER = 0xFFE2CC95;
 
     private final ItemStack unitIcon = new ItemStack(ModItems.CONTAINMENT_CRAFTING_UNIT.get());
     private final ItemStack chamberIcon = new ItemStack(ModItems.SPIRIT_PROCESSING_CHAMBER.get());
@@ -42,6 +51,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
 
     private int scrollOffset = 0;
     private int contentHeight = 0;
+    private boolean scrolling = false;
     private final List<ClickZone> clickZones = new ArrayList<>();
 
     private record ClickZone(int x1, int y1, int x2, int y2, BlockPos pos) {
@@ -52,8 +62,8 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
 
     public PactTerminalScreen(PactTerminalMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        this.imageWidth = 256;
-        this.imageHeight = 204;
+        this.imageWidth = 238;
+        this.imageHeight = 198;
     }
 
     @Override
@@ -64,99 +74,79 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
     protected void renderBg(GuiGraphics gfx, float partialTick, int mouseX, int mouseY) {
         int x = this.leftPos;
         int y = this.topPos;
-        int w = this.imageWidth;
-        int h = this.imageHeight;
 
-        drawBeveledPanel(gfx, x, y, w, h);
+        gfx.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, TEX_W, TEX_H);
+        gfx.drawString(this.font, this.title, x + 8, y + 6, TEXT_PARCHMENT, true);
 
-        gfx.fill(x + 2, y + 2, x + 4, y + 4, BRASS);
-        gfx.fill(x + w - 4, y + 2, x + w - 2, y + 4, BRASS);
-        gfx.fill(x + 2, y + h - 4, x + 4, y + h - 2, BRASS);
-        gfx.fill(x + w - 4, y + h - 4, x + w - 2, y + h - 2, BRASS);
-
-        gfx.drawString(this.font, this.title, x + 8, y + 7, TEXT_LIGHT, true);
-
-        int wellX = x + 7;
-        int wellY = y + 19;
-        int wellW = w - 24;
-        int wellH = h - 26;
-        drawInsetWell(gfx, wellX, wellY, wellW, wellH);
-
-        int barX = wellX + wellW + 3;
-        drawInsetWell(gfx, barX, wellY, 10, wellH);
+        int viewX = x + VIEW_OFF_X;
+        int viewY = y + VIEW_OFF_Y;
 
         PactNetworkSnapshot snap = this.menu.getSnapshot();
         this.clickZones.clear();
 
-        int viewX = wellX + 2;
-        int viewY = wellY + 2;
-        int viewW = wellW - 4;
-        int viewH = wellH - 4;
-
-        gfx.enableScissor(viewX, viewY, viewX + viewW, viewY + viewH);
+        gfx.enableScissor(viewX, viewY, viewX + VIEW_W, viewY + VIEW_H);
 
         int cursorY = viewY - this.scrollOffset;
         int startY = cursorY;
 
         if (snap.cpus().isEmpty() && snap.chambers().isEmpty() && snap.rituals().isEmpty()) {
             gfx.drawCenteredString(this.font, Component.translatable("screen.applied_demonology.pact_terminal.empty"),
-                    viewX + viewW / 2, viewY + viewH / 2 - 4, TEXT_MUTED);
+                    viewX + VIEW_W / 2, viewY + VIEW_H / 2 - 4, TEXT_MUTED);
         } else {
             if (!snap.cpus().isEmpty()) {
-                cursorY = drawHeaderRow(gfx, viewX, cursorY, viewW,
+                cursorY = drawHeaderRow(gfx, viewX, cursorY,
                         Component.translatable("screen.applied_demonology.pact_terminal.section_cpus"));
                 int cpuNum = 1;
                 for (var cpu : snap.cpus()) {
-                    cursorY = drawCpuRow(gfx, viewX, cursorY, viewW, cpu, cpuNum++, mouseX, mouseY, viewY, viewY + viewH);
+                    cursorY = drawCpuRow(gfx, viewX, cursorY, cpu, cpuNum++, mouseX, mouseY, viewY, viewY + VIEW_H);
                 }
             }
             if (!snap.chambers().isEmpty()) {
-                cursorY = drawHeaderRow(gfx, viewX, cursorY, viewW,
+                cursorY = drawHeaderRow(gfx, viewX, cursorY,
                         Component.translatable("screen.applied_demonology.pact_terminal.section_chambers"));
                 for (var ch : snap.chambers()) {
-                    cursorY = drawChamberRow(gfx, viewX, cursorY, viewW, ch, mouseX, mouseY, viewY, viewY + viewH);
+                    cursorY = drawChamberRow(gfx, viewX, cursorY, ch, mouseX, mouseY, viewY, viewY + VIEW_H);
                 }
             }
             if (!snap.rituals().isEmpty()) {
-                cursorY = drawHeaderRow(gfx, viewX, cursorY, viewW,
+                cursorY = drawHeaderRow(gfx, viewX, cursorY,
                         Component.translatable("screen.applied_demonology.pact_terminal.section_rituals"));
                 for (var rit : snap.rituals()) {
-                    cursorY = drawRitualRow(gfx, viewX, cursorY, viewW, rit, mouseX, mouseY, viewY, viewY + viewH);
+                    cursorY = drawRitualRow(gfx, viewX, cursorY, rit, mouseX, mouseY, viewY, viewY + VIEW_H);
                 }
             }
         }
 
         this.contentHeight = Math.max(0, cursorY - startY);
-        int maxScroll = Math.max(0, this.contentHeight - viewH);
+        int maxScroll = Math.max(0, this.contentHeight - VIEW_H);
         this.scrollOffset = Mth.clamp(this.scrollOffset, 0, maxScroll);
 
         gfx.disableScissor();
 
-        int trackH = wellH - 2;
-        if (maxScroll > 0) {
-            int thumbH = Math.max(16, (int) ((float) trackH * viewH / this.contentHeight));
-            int thumbY = wellY + 1 + (int) ((float) (trackH - thumbH) * this.scrollOffset / maxScroll);
-            drawBeveledThumb(gfx, barX + 1, thumbY, 8, thumbH);
-        } else {
-            drawBeveledThumb(gfx, barX + 1, wellY + 1, 8, Math.min(24, trackH));
-        }
+        int trackX = x + TRACK_OFF_X;
+        int trackY = y + TRACK_OFF_Y;
+        int thumbY = trackY + (maxScroll > 0 ? Math.round((float) THUMB_TRAVEL * this.scrollOffset / maxScroll) : 0);
+        boolean thumbHovered = maxScroll > 0 && (this.scrolling
+                || (mouseX >= trackX && mouseX < trackX + THUMB_W && mouseY >= thumbY && mouseY < thumbY + THUMB_H));
+        int thumbV = maxScroll == 0 ? 37 : (thumbHovered ? 54 : 20);
+        gfx.blit(TEXTURE, trackX, thumbY, 238, thumbV, THUMB_W, THUMB_H, TEX_W, TEX_H);
     }
 
-    private int drawHeaderRow(GuiGraphics gfx, int x, int y, int w, Component title) {
-        gfx.fill(x, y, x + w, y + 12, 0xFF231F2E);
-        gfx.fill(x, y + 12, x + w, y + 13, WELL_DARK);
-        gfx.drawString(this.font, title, x + 4, y + 2, BRASS, true);
+    private int drawHeaderRow(GuiGraphics gfx, int x, int y, Component title) {
+        gfx.blit(TEXTURE, x, y, 0, 200, VIEW_W, 13, TEX_W, TEX_H);
+        gfx.drawString(this.font, title, x + 6, y + 3, TEXT_HEADER, true);
         return y + 14;
     }
 
-    private int drawCpuRow(GuiGraphics gfx, int x, int y, int w, PactNetworkSnapshot.CpuEntry cpu, int index,
+    private int drawCpuRow(GuiGraphics gfx, int x, int y, PactNetworkSnapshot.CpuEntry cpu, int index,
             int mouseX, int mouseY, int clipTop, int clipBottom) {
         int unitRows = Math.max(1, (cpu.units().size() + 1) / 2);
         int rowH = 24 + unitRows * 12;
 
-        boolean hovered = isHovered(x, y, w, rowH, mouseX, mouseY, clipTop, clipBottom);
+        boolean hovered = isHovered(x, y, VIEW_W, rowH, mouseX, mouseY, clipTop, clipBottom);
         if (hovered) {
-            gfx.fill(x, y, x + w, y + rowH, ROW_HOVER);
+            drawRowHover(gfx, x, y, rowH);
+            gfx.blit(TEXTURE, x + 190, y + 3, 238, 72, 9, 9, TEX_W, TEX_H);
         }
 
         drawSlotWithItem(gfx, x + 3, y + 3, this.unitIcon);
@@ -177,22 +167,23 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
                 ? Component.translatable("monitor.applied_demonology.breach").getString()
                 : Math.round(maxStrain * 100.0f) + "%";
         int rightW = this.font.width(right);
+        int rightPad = hovered ? 14 : 4;
         String threads = Component.translatable("screen.applied_demonology.pact_terminal.threads", cpu.totalThreads()).getString();
 
-        String clippedTitle = clip(label + " " + threads, w - 28 - rightW);
-        gfx.drawString(this.font, clippedTitle, x + 24, y + 4, TEXT_LIGHT, false);
-        gfx.drawString(this.font, right, x + w - rightW - 4, y + 4, bandColor(band), false);
+        String clippedTitle = clip(label + " " + threads, VIEW_W - 28 - rightW - (hovered ? 10 : 0));
+        gfx.drawString(this.font, clippedTitle, x + 24, y + 4, TEXT_PARCHMENT, false);
+        gfx.drawString(this.font, right, x + VIEW_W - rightW - rightPad, y + 4, bandColor(band), false);
 
-        drawGauge(gfx, x + 24, y + 15, w - 28, 5, breached ? 1.0f : maxStrain, bandColor(band));
+        drawGauge(gfx, x + 24, y + 15, 174, breached ? 1.0f : maxStrain, band);
 
-        int colW = (w - 28) / 2;
+        int colW = 86;
         for (int i = 0; i < cpu.units().size(); i++) {
             var u = cpu.units().get(i);
-            int cx = x + 24 + (i % 2) * (colW + 2);
+            int cx = x + 24 + (i % 2) * 88;
             int cy = y + 23 + (i / 2) * 12;
-            int col = u.breached() ? 0xFF4444 : (u.tier() == SpiritTier.NONE ? 0x888888 : u.tier().getColor());
+            int col = u.breached() ? 0xFFFF4444 : (u.tier() == SpiritTier.NONE ? 0xFF888888 : (0xFF000000 | u.tier().getColor()));
 
-            gfx.fill(cx, cy + 2, cx + 4, cy + 6, 0xFF000000 | col);
+            drawPip(gfx, cx, cy + 2, u.tier(), u.breached());
             String txt;
             if (u.breached()) {
                 txt = Component.translatable("monitor.applied_demonology.breach").getString();
@@ -205,26 +196,27 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
                 String pct = " " + Math.round(u.strain() * 100.0f) + "%";
                 txt = clip(n, colW - 8 - this.font.width(pct)) + pct;
             }
-            gfx.drawString(this.font, txt, cx + 6, cy, col, false);
+            gfx.drawString(this.font, txt, cx + 7, cy, col, false);
             registerClick(cx, cy, cx + colW, cy + 11, u.pos(), clipTop, clipBottom);
         }
 
-        gfx.fill(x + 2, y + rowH, x + w - 2, y + rowH + 1, WELL_DARK);
-        registerClick(x, y, x + w, y + 22, cpu.pos(), clipTop, clipBottom);
-        return y + rowH + 2;
+        gfx.blit(TEXTURE, x + 2, y + rowH + 1, 0, 243, 198, 2, TEX_W, TEX_H);
+        registerClick(x, y, x + VIEW_W, y + 22, cpu.pos(), clipTop, clipBottom);
+        return y + rowH + 3;
     }
 
-    private int drawChamberRow(GuiGraphics gfx, int x, int y, int w, PactNetworkSnapshot.ChamberEntry ch,
+    private int drawChamberRow(GuiGraphics gfx, int x, int y, PactNetworkSnapshot.ChamberEntry ch,
             int mouseX, int mouseY, int clipTop, int clipBottom) {
         int rowH = 26;
-        boolean hovered = isHovered(x, y, w, rowH, mouseX, mouseY, clipTop, clipBottom);
+        boolean hovered = isHovered(x, y, VIEW_W, rowH, mouseX, mouseY, clipTop, clipBottom);
         if (hovered) {
-            gfx.fill(x, y, x + w, y + rowH, ROW_HOVER);
+            gfx.blit(TEXTURE, x, y, 0, 215, VIEW_W, rowH, TEX_W, TEX_H);
+            gfx.blit(TEXTURE, x + 190, y + 3, 238, 72, 9, 9, TEX_W, TEX_H);
         }
 
         drawSlotWithItem(gfx, x + 3, y + 4, this.chamberIcon);
 
-        int tierCol = ch.breached() ? 0xFF4444 : (ch.tier() == SpiritTier.NONE ? 0x888888 : ch.tier().getColor());
+        int tierCol = ch.breached() ? 0xFFFF4444 : (ch.tier() == SpiritTier.NONE ? 0xFF888888 : (0xFF000000 | ch.tier().getColor()));
         String name;
         if (ch.breached()) {
             name = Component.translatable("monitor.applied_demonology.breach").getString();
@@ -239,35 +231,36 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         if (ch.outputFull()) {
             status = Component.translatable("screen.applied_demonology.pact_terminal.out_full").getString();
         } else if (ch.processing()) {
-            status = clip(ch.outputName(), 68) + " " + ch.progress() + "%";
+            status = clip(ch.outputName(), 62) + " " + ch.progress() + "%";
         } else {
             status = Component.translatable("jade.applied_demonology.idle").getString();
         }
 
         int statusW = this.font.width(status);
-        gfx.drawString(this.font, clip(name, w - 30 - statusW), x + 24, y + 4, tierCol, false);
-        gfx.drawString(this.font, status, x + w - statusW - 4, y + 4, TEXT_MUTED, false);
+        int rightPad = hovered ? 14 : 4;
+        gfx.drawString(this.font, clip(name, VIEW_W - 28 - statusW - rightPad), x + 24, y + 4, tierCol, false);
+        gfx.drawString(this.font, status, x + VIEW_W - statusW - rightPad, y + 4, TEXT_MUTED, false);
 
         StrainBand band = StrainBand.from(ch.strain(), ch.breached());
-        int bandCol = bandColor(band);
         String pct = ch.breached()
                 ? Component.translatable("monitor.applied_demonology.breach").getString()
                 : Math.round(ch.strain() * 100.0f) + "%";
         int pctW = this.font.width(pct);
-        drawGauge(gfx, x + 24, y + 16, w - 32 - pctW, 5, ch.breached() ? 1.0f : ch.strain(), bandCol);
-        gfx.drawString(this.font, pct, x + w - pctW - 4, y + 14, bandCol, false);
+        drawGauge(gfx, x + 24, y + 16, VIEW_W - 32 - pctW, ch.breached() ? 1.0f : ch.strain(), band);
+        gfx.drawString(this.font, pct, x + VIEW_W - pctW - 4, y + 14, bandColor(band), false);
 
-        gfx.fill(x + 2, y + rowH, x + w - 2, y + rowH + 1, WELL_DARK);
-        registerClick(x, y, x + w, y + rowH, ch.pos(), clipTop, clipBottom);
-        return y + rowH + 2;
+        gfx.blit(TEXTURE, x + 2, y + rowH + 1, 0, 243, 198, 2, TEX_W, TEX_H);
+        registerClick(x, y, x + VIEW_W, y + rowH, ch.pos(), clipTop, clipBottom);
+        return y + rowH + 3;
     }
 
-    private int drawRitualRow(GuiGraphics gfx, int x, int y, int w, PactNetworkSnapshot.RitualEntry rit,
+    private int drawRitualRow(GuiGraphics gfx, int x, int y, PactNetworkSnapshot.RitualEntry rit,
             int mouseX, int mouseY, int clipTop, int clipBottom) {
         int rowH = 26;
-        boolean hovered = isHovered(x, y, w, rowH, mouseX, mouseY, clipTop, clipBottom);
+        boolean hovered = isHovered(x, y, VIEW_W, rowH, mouseX, mouseY, clipTop, clipBottom);
         if (hovered) {
-            gfx.fill(x, y, x + w, y + rowH, ROW_HOVER);
+            gfx.blit(TEXTURE, x, y, 0, 215, VIEW_W, rowH, TEX_W, TEX_H);
+            gfx.blit(TEXTURE, x + 190, y + 3, 238, 72, 9, 9, TEX_W, TEX_H);
         }
 
         ItemStack icon = switch (rit.tier()) {
@@ -281,10 +274,11 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         String pentacle = formatPentacleName(rit.pentacle());
         String bowls = Component.translatable("screen.applied_demonology.pact_terminal.bowls", rit.bowls()).getString();
         int bowlsW = this.font.width(bowls);
+        int rightPad = hovered ? 14 : 4;
 
-        gfx.drawString(this.font, clip("[" + speed + "] " + pentacle, w - 30 - bowlsW), x + 24, y + 4,
-                rit.pentacle().isEmpty() ? 0xFFFFAA00 : TEXT_LIGHT, false);
-        gfx.drawString(this.font, bowls, x + w - bowlsW - 4, y + 4, TEXT_MUTED, false);
+        gfx.drawString(this.font, clip("[" + speed + "] " + pentacle, VIEW_W - 28 - bowlsW - rightPad), x + 24, y + 4,
+                rit.pentacle().isEmpty() ? 0xFFFFAA00 : TEXT_PARCHMENT, false);
+        gfx.drawString(this.font, bowls, x + VIEW_W - bowlsW - rightPad, y + 4, TEXT_MUTED, false);
 
         String line2;
         int line2Col = TEXT_MUTED;
@@ -297,54 +291,85 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         } else {
             line2 = Component.translatable("jade.applied_demonology.idle").getString();
         }
-        gfx.drawString(this.font, clip(line2, w - 28), x + 24, y + 14, line2Col, false);
+        gfx.drawString(this.font, clip(line2, VIEW_W - 28), x + 24, y + 14, line2Col, false);
 
-        gfx.fill(x + 2, y + rowH, x + w - 2, y + rowH + 1, WELL_DARK);
-        registerClick(x, y, x + w, y + rowH, rit.pos(), clipTop, clipBottom);
-        return y + rowH + 2;
+        gfx.blit(TEXTURE, x + 2, y + rowH + 1, 0, 243, 198, 2, TEX_W, TEX_H);
+        registerClick(x, y, x + VIEW_W, y + rowH, rit.pos(), clipTop, clipBottom);
+        return y + rowH + 3;
     }
 
-    private static void drawBeveledPanel(GuiGraphics gfx, int x, int y, int w, int h) {
-        gfx.fill(x - 1, y - 1, x + w + 1, y + h + 1, OUTLINE_BLACK);
-        gfx.fill(x, y, x + w, y + h, PANEL_FACE);
-        gfx.fill(x, y, x + w - 1, y + 1, PANEL_LIGHT);
-        gfx.fill(x, y, x + 1, y + h - 1, PANEL_LIGHT);
-        gfx.fill(x + 1, y + h - 1, x + w, y + h, PANEL_DARK);
-        gfx.fill(x + w - 1, y + 1, x + w, y + h, PANEL_DARK);
-    }
-
-    private static void drawInsetWell(GuiGraphics gfx, int x, int y, int w, int h) {
-        gfx.fill(x, y, x + w, y + h, WELL_BG);
-        gfx.fill(x, y, x + w - 1, y + 1, WELL_DARK);
-        gfx.fill(x, y, x + 1, y + h - 1, WELL_DARK);
-        gfx.fill(x + 1, y + h - 1, x + w, y + h, WELL_LIGHT);
-        gfx.fill(x + w - 1, y + 1, x + w, y + h, WELL_LIGHT);
-    }
-
-    private static void drawBeveledThumb(GuiGraphics gfx, int x, int y, int w, int h) {
-        gfx.fill(x, y, x + w, y + h, 0xFF5D5373);
-        gfx.fill(x, y, x + w - 1, y + 1, 0xFF81759C);
-        gfx.fill(x, y, x + 1, y + h - 1, 0xFF81759C);
-        gfx.fill(x + 1, y + h - 1, x + w, y + h, 0xFF2F2A3B);
-        gfx.fill(x + w - 1, y + 1, x + w, y + h, 0xFF2F2A3B);
+    private static void drawRowHover(GuiGraphics gfx, int x, int y, int h) {
+        if (h == 26) {
+            gfx.blit(TEXTURE, x, y, 0, 215, VIEW_W, 26, TEX_W, TEX_H);
+            return;
+        }
+        gfx.blit(TEXTURE, x, y, 0, 215, VIEW_W, 3, TEX_W, TEX_H);
+        int curY = y + 3;
+        int endY = y + h - 3;
+        while (curY < endY) {
+            int chunk = Math.min(20, endY - curY);
+            gfx.blit(TEXTURE, x, curY, 0, 218, VIEW_W, chunk, TEX_W, TEX_H);
+            curY += chunk;
+        }
+        gfx.blit(TEXTURE, x, endY, 0, 238, VIEW_W, 3, TEX_W, TEX_H);
     }
 
     private void drawSlotWithItem(GuiGraphics gfx, int x, int y, ItemStack stack) {
-        gfx.fill(x, y, x + 18, y + 18, SLOT_BG);
-        gfx.fill(x, y, x + 17, y + 1, WELL_DARK);
-        gfx.fill(x, y, x + 1, y + 17, WELL_DARK);
-        gfx.fill(x + 1, y + 17, x + 18, y + 18, WELL_LIGHT);
-        gfx.fill(x + 17, y + 1, x + 18, y + 18, WELL_LIGHT);
+        gfx.blit(TEXTURE, x, y, 238, 0, 18, 18, TEX_W, TEX_H);
         gfx.renderFakeItem(stack, x + 1, y + 1);
     }
 
-    private static void drawGauge(GuiGraphics gfx, int x, int y, int w, int h, float frac, int color) {
-        gfx.fill(x, y, x + w, y + h, WELL_DARK);
-        gfx.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF14111C);
-        int innerW = Math.max(0, w - 2);
+    private static void drawPip(GuiGraphics gfx, int x, int y, SpiritTier tier, boolean breached) {
+        int u;
+        int v;
+        if (breached) {
+            u = 250;
+            v = 91;
+        } else {
+            switch (tier) {
+                case FOLIOT -> { u = 244; v = 84; }
+                case DJINNI -> { u = 250; v = 84; }
+                case AFRIT -> { u = 238; v = 91; }
+                case MARID -> { u = 244; v = 91; }
+                default -> { u = 238; v = 84; }
+            }
+        }
+        gfx.blit(TEXTURE, x, y, u, v, 5, 5, TEX_W, TEX_H);
+    }
+
+    private static void drawGauge(GuiGraphics gfx, int x, int y, int w, float frac, StrainBand band) {
+        if (w < 6) {
+            return;
+        }
+        gfx.blit(TEXTURE, x, y, 0, 247, 2, 5, TEX_W, TEX_H);
+        int curX = x + 2;
+        int endX = x + w - 2;
+        while (curX < endX) {
+            int chunk = Math.min(16, endX - curX);
+            gfx.blit(TEXTURE, curX, y, 2, 247, chunk, 5, TEX_W, TEX_H);
+            curX += chunk;
+        }
+        gfx.blit(TEXTURE, endX, y, 18, 247, 2, 5, TEX_W, TEX_H);
+
+        int innerW = w - 2;
         int fill = (int) (innerW * Mth.clamp(frac, 0.0f, 1.0f));
-        if (fill > 0) {
-            gfx.fill(x + 1, y + 1, x + 1 + fill, y + h - 1, 0xFF000000 | color);
+        if (fill <= 0) {
+            return;
+        }
+        int fillU;
+        int fillV;
+        switch (band) {
+            case CALM -> { fillU = 24; fillV = 247; }
+            case STRAINED -> { fillU = 124; fillV = 247; }
+            case CRITICAL -> { fillU = 24; fillV = 251; }
+            case BREACH -> { fillU = 124; fillV = 251; }
+            default -> { fillU = 24; fillV = 247; }
+        }
+        int drawn = 0;
+        while (drawn < fill) {
+            int chunk = Math.min(96, fill - drawn);
+            gfx.blit(TEXTURE, x + 1 + drawn, y + 1, fillU, fillV, chunk, 3, TEX_W, TEX_H);
+            drawn += chunk;
         }
     }
 
@@ -381,9 +406,29 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         }
     }
 
+    private void updateScrollFromMouse(double mouseY) {
+        int maxScroll = Math.max(0, this.contentHeight - VIEW_H);
+        if (maxScroll <= 0) {
+            this.scrollOffset = 0;
+            return;
+        }
+        double trackTop = this.topPos + TRACK_OFF_Y;
+        double frac = Mth.clamp((mouseY - trackTop - THUMB_H / 2.0) / THUMB_TRAVEL, 0.0, 1.0);
+        this.scrollOffset = (int) Math.round(frac * maxScroll);
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            int trackX = this.leftPos + TRACK_OFF_X;
+            int trackY = this.topPos + TRACK_OFF_Y;
+            if (mouseX >= trackX && mouseX < trackX + TRACK_W && mouseY >= trackY && mouseY < trackY + TRACK_H) {
+                if (this.contentHeight > VIEW_H) {
+                    this.scrolling = true;
+                    updateScrollFromMouse(mouseY);
+                }
+                return true;
+            }
             for (ClickZone z : this.clickZones) {
                 if (z.contains(mouseX, mouseY)) {
                     if (this.minecraft != null && this.minecraft.level != null) {
@@ -405,19 +450,36 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
     }
 
     @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (this.scrolling && button == 0) {
+            updateScrollFromMouse(mouseY);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.scrolling) {
+            this.scrolling = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        int viewH = this.imageHeight - 30;
-        int maxScroll = Math.max(0, this.contentHeight - viewH);
+        int maxScroll = Math.max(0, this.contentHeight - VIEW_H);
         this.scrollOffset = Mth.clamp(this.scrollOffset - (int) (scrollY * 16.0), 0, maxScroll);
         return true;
     }
 
     private static int bandColor(StrainBand band) {
         return switch (band) {
-            case CALM -> 0x55FF55;
-            case STRAINED -> 0xFFAA00;
-            case CRITICAL -> 0xFF4526;
-            case BREACH -> 0xFF2222;
+            case CALM -> 0xFF55FF55;
+            case STRAINED -> 0xFFFFAA00;
+            case CRITICAL -> 0xFFFF4526;
+            case BREACH -> 0xFFFF2222;
         };
     }
 }
