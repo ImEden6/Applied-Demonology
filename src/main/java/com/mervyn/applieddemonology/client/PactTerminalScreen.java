@@ -2,6 +2,7 @@ package com.mervyn.applieddemonology.client;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.mervyn.applieddemonology.AppliedDemonology;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
@@ -12,7 +13,6 @@ import com.mervyn.applieddemonology.registry.ModItems;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -54,7 +54,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
     private boolean scrolling = false;
     private final List<ClickZone> clickZones = new ArrayList<>();
 
-    private record ClickZone(int x1, int y1, int x2, int y2, BlockPos pos) {
+    private record ClickZone(int x1, int y1, int x2, int y2, GlobalPos pos) {
         boolean contains(double mx, double my) {
             return mx >= x1 && mx <= x2 && my >= y1 && my <= y2;
         }
@@ -152,7 +152,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         drawSlotWithItem(gfx, x + 3, y + 3, this.unitIcon);
 
         String label;
-        if ("__unformed__".equals(cpu.label())) {
+        if (!cpu.formed()) {
             label = Component.translatable("screen.applied_demonology.pact_terminal.unformed").getString();
         } else if (cpu.label().isEmpty()) {
             label = Component.translatable("screen.applied_demonology.pact_terminal.cpu_default", index).getString();
@@ -231,7 +231,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         if (ch.outputFull()) {
             status = Component.translatable("screen.applied_demonology.pact_terminal.out_full").getString();
         } else if (ch.processing()) {
-            status = clip(ch.outputName(), 62) + " " + ch.progress() + "%";
+            status = clip(ch.outputName().getString(), 62) + " " + ch.progress() + "%";
         } else {
             status = Component.translatable("jade.applied_demonology.idle").getString();
         }
@@ -270,7 +270,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         };
         drawSlotWithItem(gfx, x + 3, y + 4, icon);
 
-        String speed = String.format("%.0fx", rit.tier().getSpeedMultiplier());
+        String speed = String.format(Locale.ROOT, "%.0fx", rit.tier().getSpeedMultiplier());
         String pentacle = formatPentacleName(rit.pentacle());
         String bowls = Component.translatable("screen.applied_demonology.pact_terminal.bowls", rit.bowls()).getString();
         int bowlsW = this.font.width(bowls);
@@ -398,7 +398,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         return Component.translatableWithFallback(key, fallback).getString();
     }
 
-    private void registerClick(int x1, int y1, int x2, int y2, BlockPos pos, int clipTop, int clipBottom) {
+    private void registerClick(int x1, int y1, int x2, int y2, GlobalPos pos, int clipTop, int clipBottom) {
         int cy1 = Math.max(y1, clipTop);
         int cy2 = Math.min(y2, clipBottom);
         if (cy2 > cy1) {
@@ -431,15 +431,17 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
             }
             for (ClickZone z : this.clickZones) {
                 if (z.contains(mouseX, mouseY)) {
-                    if (this.minecraft != null && this.minecraft.level != null) {
-                        PactWandHighlightRenderer.highlightBlock(GlobalPos.of(this.minecraft.level.dimension(), z.pos()), 10_000L);
-                    }
+                    PactWandHighlightRenderer.highlightBlock(z.pos(), 10_000L);
                     if (this.minecraft != null && this.minecraft.player != null) {
-                        this.minecraft.player.displayClientMessage(
-                                Component.translatable("message.applied_demonology.highlighted",
-                                        z.pos().getX(), z.pos().getY(), z.pos().getZ()),
-                                true
-                        );
+                        var bp = z.pos().pos();
+                        boolean sameDim = this.minecraft.level != null
+                                && this.minecraft.level.dimension().equals(z.pos().dimension());
+                        Component msg = sameDim
+                                ? Component.translatable("message.applied_demonology.highlighted",
+                                        bp.getX(), bp.getY(), bp.getZ())
+                                : Component.translatable("message.applied_demonology.highlighted_other_dim",
+                                        z.pos().dimension().location().getPath(), bp.getX(), bp.getY(), bp.getZ());
+                        this.minecraft.player.displayClientMessage(msg, true);
                     }
                     this.onClose();
                     return true;

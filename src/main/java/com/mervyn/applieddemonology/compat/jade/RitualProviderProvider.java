@@ -1,5 +1,7 @@
 package com.mervyn.applieddemonology.compat.jade;
 
+import java.util.Locale;
+
 import com.mervyn.applieddemonology.AppliedDemonology;
 import com.mervyn.applieddemonology.blockentity.RitualPatternProviderBlockEntity;
 import com.mervyn.applieddemonology.logic.RitualPatternProviderLogic;
@@ -62,7 +64,7 @@ public enum RitualProviderProvider implements IBlockComponentProvider, IServerDa
                 .withStyle(ChatFormatting.GRAY));
         double speed = data.getDouble("speed");
         if (speed > 0.0 && speed != 1.0) {
-            tooltip.add(Component.translatable("jade.applied_demonology.ritual_speed", String.format("%.1fx", speed))
+            tooltip.add(Component.translatable("jade.applied_demonology.ritual_speed", String.format(Locale.ROOT, "%.1fx", speed))
                     .withStyle(ChatFormatting.GOLD));
         }
 

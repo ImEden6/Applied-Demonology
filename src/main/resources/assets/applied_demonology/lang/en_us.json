@@ -24,6 +24,7 @@
   "message.applied_demonology.emitter_linked": "Linked Binding Strain Emitter to (%s, %s, %s)",
   "message.applied_demonology.emitter_threshold": "Binding Strain Emitter threshold: %s%%",
   "message.applied_demonology.highlighted": "Highlighted (%s, %s, %s)",
+  "message.applied_demonology.highlighted_other_dim": "In %s (%s, %s, %s)",
   "screen.applied_demonology.pact_terminal.empty": "No Applied Demonology machines on this ME network",
   "screen.applied_demonology.pact_terminal.section_cpus": "Crafting CPUs",
   "screen.applied_demonology.pact_terminal.section_chambers": "Spirit Processing Chambers",
