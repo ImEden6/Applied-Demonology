@@ -13,11 +13,14 @@ import com.klikli_dev.modonomicon.api.multiblock.Multiblock;
 import com.klikli_dev.modonomicon.data.MultiblockDataManager;
 import com.klikli_dev.occultism.common.blockentity.GoldenSacrificialBowlBlockEntity;
 import com.klikli_dev.occultism.common.blockentity.SacrificialBowlBlockEntity;
+import com.klikli_dev.occultism.common.entity.spirit.SpiritEntity;
 import com.klikli_dev.occultism.common.ritual.CraftWithSpiritNameRitual;
 import com.klikli_dev.occultism.common.ritual.Ritual;
 import com.klikli_dev.occultism.crafting.recipe.RitualRecipe;
 import com.klikli_dev.occultism.registry.OccultismDataComponents;
+import com.klikli_dev.occultism.registry.OccultismItems;
 import com.klikli_dev.occultism.registry.OccultismRecipes;
+import com.klikli_dev.occultism.util.ItemNBTUtil;
 import com.mervyn.applieddemonology.block.RitualPatternProviderBlock;
 import com.mervyn.applieddemonology.crafting.RitualProviderTier;
 
@@ -41,6 +44,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -296,7 +301,18 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
 
             if (desiredOutput != null) {
                 ItemStack recipeOut = r.getResultItem(level.registryAccess());
-                if (!recipeOut.isEmpty() && !desiredOutput.matches(recipeOut)) {
+                boolean isNonItemRitual = isNonItemRitual(r, recipeOut);
+                if (desiredOutput.getItem() == OccultismItems.FLAME_AUTOMATION.get()) {
+                    if (!isNonItemRitual) {
+                        continue;
+                    }
+                    ItemStack expectedFlame = createAutomationFlame(r);
+                    String desiredName = ItemNBTUtil.getBoundSpiritName(desiredOutput.toStack());
+                    String expectedName = ItemNBTUtil.getBoundSpiritName(expectedFlame);
+                    if (!desiredName.isEmpty() && !desiredName.equals(expectedName)) {
+                        continue;
+                    }
+                } else if (!recipeOut.isEmpty() && !desiredOutput.matches(recipeOut)) {
                     continue;
                 }
             }
@@ -471,7 +487,10 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         if (result.isEmpty()) {
             result = recipe.getResultItem(level.registryAccess()).copy();
         }
-        if (!result.isEmpty() && recipe.getRitual() instanceof CraftWithSpiritNameRitual
+        if (isNonItemRitual(recipe, result)) {
+            executeNonItemRitual(level, pos, recipe);
+            result = createAutomationFlame(recipe);
+        } else if (!result.isEmpty() && recipe.getRitual() instanceof CraftWithSpiritNameRitual
                 && this.castingItem.has(OccultismDataComponents.SPIRIT_NAME.get())) {
             String spiritName = this.castingItem.get(OccultismDataComponents.SPIRIT_NAME.get());
             if (spiritName != null && !spiritName.isEmpty() && !result.has(OccultismDataComponents.SPIRIT_NAME.get())) {
@@ -494,6 +513,69 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
 
         playCompleteEffects(level, pos);
         this.host.saveChanges();
+    }
+
+    private static boolean isNonItemRitual(RitualRecipe recipe, ItemStack recipeOut) {
+        return recipeOut.isEmpty()
+                || recipeOut.is(OccultismItems.JEI_DUMMY_NONE.get())
+                || recipe.getEntityToSummon() != null;
+    }
+
+    public static ItemStack createAutomationFlame(RitualRecipe recipe) {
+        ItemStack flame = OccultismItems.FLAME_AUTOMATION.toStack();
+        String dummyStr = recipe.getRitualDummy().toString();
+        String ritualName = dummyStr.length() > 2
+                ? dummyStr.substring(2).replace("occultism:ritual_dummy/", "")
+                : dummyStr;
+        ItemNBTUtil.setBoundSpiritName(flame, ritualName);
+        return flame;
+    }
+
+    private void executeNonItemRitual(Level level, BlockPos pos, RitualRecipe recipe) {
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+        EntityType<?> entityType = recipe.getEntityToSummon();
+        if (entityType != null) {
+            int count = Math.max(1, recipe.getSummonNumber());
+            CompoundTag extraNbt = recipe.getEntityNbt();
+            for (int i = 0; i < count; i++) {
+                Entity entity = entityType.create(serverLevel);
+                if (entity == null) {
+                    continue;
+                }
+                if (extraNbt != null && !extraNbt.isEmpty()) {
+                    CompoundTag merged = new CompoundTag();
+                    entity.saveWithoutId(merged);
+                    merged.merge(extraNbt);
+                    entity.load(merged);
+                }
+                if (entity instanceof SpiritEntity spirit) {
+                    if (recipe.getSpiritMaxAge() >= 0) {
+                        spirit.setSpiritMaxAge(recipe.getSpiritMaxAge());
+                    }
+                    if (this.castingItem.has(OccultismDataComponents.SPIRIT_NAME.get())) {
+                        String name = this.castingItem.get(OccultismDataComponents.SPIRIT_NAME.get());
+                        if (name != null && !name.isEmpty()) {
+                            spirit.setCustomName(net.minecraft.network.chat.Component.literal(name));
+                        }
+                    }
+                }
+                double ox = (serverLevel.random.nextDouble() - 0.5) * 0.4;
+                double oz = (serverLevel.random.nextDouble() - 0.5) * 0.4;
+                entity.moveTo(pos.getX() + 0.5 + ox, pos.getY() + 1.0, pos.getZ() + 0.5 + oz,
+                        serverLevel.random.nextFloat() * 360.0f, 0.0f);
+                serverLevel.addFreshEntity(entity);
+            }
+        }
+        String cmd = recipe.getCommand();
+        if (cmd != null && !cmd.isEmpty() && serverLevel.getServer() != null) {
+            var cmdSource = serverLevel.getServer().createCommandSourceStack()
+                    .withLevel(serverLevel)
+                    .withPosition(pos.getCenter())
+                    .withSuppressedOutput();
+            serverLevel.getServer().getCommands().performPrefixedCommand(cmdSource, cmd);
+        }
     }
 
     private void rollbackRitual(Level level, BlockPos pos, IActionSource actionSource, String reason) {
