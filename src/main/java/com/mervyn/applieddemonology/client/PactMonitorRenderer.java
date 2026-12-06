@@ -89,14 +89,26 @@ public final class PactMonitorRenderer {
         float fillRight = left + (right - left) * clamped;
 
         Matrix4f mat = poseStack.last().pose();
-        VertexConsumer vc = buffers.getBuffer(ModRenderTypes.siphonBeam());
-        fillRect(vc, mat, left, top, right, bottom, 0xFF2B2538);
+        VertexConsumer track = buffers.getBuffer(RenderType.textBackground());
+        fillRect(track, mat, left, top, right, bottom, 0xEE0D0B14, LightTexture.FULL_BRIGHT);
         if (clamped > 0.0f) {
-            fillRect(vc, mat, left + 1.0f, top + 1.0f, Math.max(left + 1.0f, fillRight - 1.0f), bottom - 1.0f, argb);
+            VertexConsumer fill = buffers.getBuffer(ModRenderTypes.siphonBeam());
+            fillColorQuad(fill, mat, left + 1.0f, top + 1.0f, Math.max(left + 1.0f, fillRight - 1.0f), bottom - 1.0f, argb);
         }
     }
 
-    private static void fillRect(VertexConsumer vc, Matrix4f mat, float x1, float y1, float x2, float y2, int argb) {
+    private static void fillRect(VertexConsumer vc, Matrix4f mat, float x1, float y1, float x2, float y2, int argb, int light) {
+        int a = (argb >>> 24) & 0xFF;
+        int r = (argb >>> 16) & 0xFF;
+        int g = (argb >>> 8) & 0xFF;
+        int b = argb & 0xFF;
+        vc.addVertex(mat, x1, y2, 0.005f).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x2, y2, 0.005f).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x2, y1, 0.005f).setColor(r, g, b, a).setLight(light);
+        vc.addVertex(mat, x1, y1, 0.005f).setColor(r, g, b, a).setLight(light);
+    }
+
+    private static void fillColorQuad(VertexConsumer vc, Matrix4f mat, float x1, float y1, float x2, float y2, int argb) {
         int a = (argb >>> 24) & 0xFF;
         int r = (argb >>> 16) & 0xFF;
         int g = (argb >>> 8) & 0xFF;

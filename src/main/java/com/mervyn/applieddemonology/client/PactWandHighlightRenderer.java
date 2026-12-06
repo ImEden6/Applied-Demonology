@@ -24,14 +24,14 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 public final class PactWandHighlightRenderer {
     @Nullable
-    private static BlockPos pingPos;
+    private static GlobalPos pingTarget;
     private static long pingExpiresAt = 0L;
 
     private PactWandHighlightRenderer() {
     }
 
-    public static void highlightBlock(BlockPos pos, long durationMs) {
-        pingPos = pos.immutable();
+    public static void highlightBlock(GlobalPos pos, long durationMs) {
+        pingTarget = pos;
         pingExpiresAt = Util.getMillis() + durationMs;
     }
 
@@ -46,9 +46,11 @@ public final class PactWandHighlightRenderer {
             return;
         }
 
-        boolean hasPing = pingPos != null && Util.getMillis() < pingExpiresAt;
-        if (!hasPing) {
-            pingPos = null;
+        boolean hasPing = pingTarget != null
+                && Util.getMillis() < pingExpiresAt
+                && pingTarget.dimension().equals(level.dimension());
+        if (pingTarget != null && Util.getMillis() >= pingExpiresAt) {
+            pingTarget = null;
         }
 
         RitualPatternProviderBlockEntity linkedProvider = null;
@@ -92,11 +94,12 @@ public final class PactWandHighlightRenderer {
             }
         }
 
-        if (hasPing && pingPos != null) {
+        if (hasPing && pingTarget != null) {
+            BlockPos p = pingTarget.pos();
             LevelRenderer.renderLineBox(
                     poseStack, lines,
-                    pingPos.getX() - 0.02, pingPos.getY() - 0.02, pingPos.getZ() - 0.02,
-                    pingPos.getX() + 1.02, pingPos.getY() + 1.02, pingPos.getZ() + 1.02,
+                    p.getX() - 0.02, p.getY() - 0.02, p.getZ() - 0.02,
+                    p.getX() + 1.02, p.getY() + 1.02, p.getZ() + 1.02,
                     0.89f, 0.73f, 0.39f, 1.0f
             );
         }

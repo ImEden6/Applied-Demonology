@@ -3,7 +3,6 @@ package com.mervyn.applieddemonology.menu;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -14,7 +13,6 @@ import com.mervyn.applieddemonology.crafting.RitualProviderTier;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
 
 import appeng.api.networking.IGrid;
-import appeng.blockentity.crafting.CraftingBlockEntity;
 import appeng.me.cluster.implementations.CraftingCPUCluster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -205,7 +203,7 @@ public record PactNetworkSnapshot(
                         u.isBreached()
                 ));
             }
-            String label = cluster.getName() != null ? cluster.getName().getString() : "Crafting CPU #" + cpuIdx;
+            String label = cluster.getName() != null ? cluster.getName().getString() : "";
             BlockPos anchor = units.get(0).getBlockPos();
             cpus.add(new CpuEntry(anchor, label, cluster.getCoProcessors(), cluster.isBusy(), chips));
             cpuIdx++;
@@ -216,7 +214,7 @@ public record PactNetworkSnapshot(
             for (ContainmentCraftingBlockEntity u : unformed) {
                 cpus.add(new CpuEntry(
                         u.getBlockPos(),
-                        "Unformed Unit",
+                        "__unformed__",
                         u.getAcceleratorThreads(),
                         false,
                         List.of(new SpiritChip(u.getBlockPos(), u.getBoundTier(), u.getBoundSpiritName(), u.getStrainFraction(), u.isBreached()))
@@ -246,7 +244,7 @@ public record PactNetworkSnapshot(
         for (RitualPatternProviderBlockEntity rp : grid.getMachines(RitualPatternProviderBlockEntity.class)) {
             var logic = rp.getLogic();
             ResourceLocation pentacleId = logic.getDetectedPentacleId();
-            String pentacle = pentacleId != null ? pentacleId.getPath().replace('_', ' ') : "";
+            String pentacle = pentacleId != null ? pentacleId.toString() : "";
             String castingName = logic.getCastingItem().isEmpty() ? "" : logic.getCastingItem().getHoverName().getString();
             rituals.add(new RitualEntry(
                     rp.getBlockPos(),
