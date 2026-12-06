@@ -54,7 +54,7 @@ public record PactNetworkSnapshot(
         }
     }
 
-    public record CpuEntry(GlobalPos pos, boolean formed, String label, int totalThreads, boolean busy, List<SpiritChip> units) {
+    public record CpuEntry(GlobalPos pos, boolean formed, String label, boolean busy, List<SpiritChip> units) {
         public float maxStrain() {
             float max = 0.0f;
             for (SpiritChip u : units) {
@@ -74,7 +74,6 @@ public record PactNetworkSnapshot(
             buf.writeGlobalPos(pos);
             buf.writeBoolean(formed);
             buf.writeUtf(label);
-            buf.writeVarInt(totalThreads);
             buf.writeBoolean(busy);
             buf.writeVarInt(units.size());
             for (SpiritChip u : units) {
@@ -86,14 +85,13 @@ public record PactNetworkSnapshot(
             GlobalPos pos = buf.readGlobalPos();
             boolean formed = buf.readBoolean();
             String label = buf.readUtf();
-            int threads = buf.readVarInt();
             boolean busy = buf.readBoolean();
             int count = buf.readVarInt();
             List<SpiritChip> units = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
                 units.add(SpiritChip.read(buf));
             }
-            return new CpuEntry(pos, formed, label, threads, busy, units);
+            return new CpuEntry(pos, formed, label, busy, units);
         }
     }
 
@@ -219,7 +217,7 @@ public record PactNetworkSnapshot(
             }
             String label = cluster.getName() != null ? cluster.getName().getString() : "";
             GlobalPos anchor = globalPos(units.get(0));
-            cpus.add(new CpuEntry(anchor, true, label, cluster.getCoProcessors(), cluster.isBusy(), chips));
+            cpus.add(new CpuEntry(anchor, true, label, cluster.isBusy(), chips));
         }
 
         if (!unformed.isEmpty()) {
@@ -230,7 +228,6 @@ public record PactNetworkSnapshot(
                         gp,
                         false,
                         "",
-                        u.getAcceleratorThreads(),
                         false,
                         List.of(new SpiritChip(gp, u.getBoundTier(), u.getBoundSpiritName(), u.getStrainFraction(), u.isBreached()))
                 ));

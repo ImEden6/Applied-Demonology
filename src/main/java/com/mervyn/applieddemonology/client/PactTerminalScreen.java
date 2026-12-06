@@ -176,9 +176,8 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
                 : Math.round(maxStrain * 100.0f) + "%";
         int rightW = this.font.width(right);
         int rightPad = hovered ? 14 : 4;
-        String threads = Component.translatable("screen.applied_demonology.pact_terminal.threads", cpu.totalThreads()).getString();
 
-        String clippedTitle = clip(label + " " + threads, VIEW_W - 28 - rightW - (hovered ? 10 : 0));
+        String clippedTitle = clip(label, VIEW_W - 28 - rightW - (hovered ? 10 : 0));
         gfx.drawString(this.font, clippedTitle, x + 24, y + 4, TEXT_PARCHMENT, false);
         gfx.drawString(this.font, right, x + VIEW_W - rightW - rightPad, y + 4, bandColor(band), false);
 

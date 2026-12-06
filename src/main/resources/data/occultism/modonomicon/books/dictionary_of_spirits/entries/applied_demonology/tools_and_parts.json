@@ -31,9 +31,9 @@
         "type": "modonomicon:none"
       },
       "item": {
-        "item": "applied_demonology:binding_strain_emitter"
+        "item": "applied_demonology:pact_terminal"
       },
-      "text": "book.occultism.dictionary_of_spirits.applied_demonology.tools_and_parts.emitter.text",
+      "text": "book.occultism.dictionary_of_spirits.applied_demonology.tools_and_parts.terminal.text",
       "title": ""
     }
   ],

@@ -1,7 +1,5 @@
 package com.mervyn.applieddemonology;
 
-import java.util.List;
-
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public class AppliedDemonologyConfig {
@@ -47,8 +45,6 @@ public class AppliedDemonologyConfig {
 
         public final ModConfigSpec.DoubleValue pactSealVentFraction;
         public final ModConfigSpec.DoubleValue pactSealRecallRadius;
-
-        public final ModConfigSpec.ConfigValue<List<? extends Integer>> emitterPresets;
 
         public final ModConfigSpec.DoubleValue processingChamberAePerTick;
         public final ModConfigSpec.DoubleValue processingChamberStrainMultiplier;
@@ -101,15 +97,6 @@ public class AppliedDemonologyConfig {
             builder.push("pact_seal");
             pactSealVentFraction = builder.defineInRange("ventFraction", 0.5, 0.0, 1.0);
             pactSealRecallRadius = builder.defineInRange("recallRadius", 32.0, 1.0, 256.0);
-            builder.pop();
-
-            builder.push("binding_strain_emitter");
-            emitterPresets = builder.defineListAllowEmpty(
-                    "presets",
-                    () -> List.of(25, 50, 75, 90),
-                    () -> 50,
-                    obj -> obj instanceof Integer v && v >= 1 && v <= 100
-            );
             builder.pop();
 
             builder.push("spirit_processing_chamber");

@@ -26,7 +26,6 @@ public class AppliedDemonologyEmiPlugin implements EmiPlugin {
         addInfo(registry, ModItems.PACT_STABILIZER.get(), "pact_stabilizer");
         addInfo(registry, ModItems.PACT_TERMINAL.get(), "pact_terminal");
         addInfo(registry, ModItems.PACT_MONITOR.get(), "pact_monitor");
-        addInfo(registry, ModItems.BINDING_STRAIN_EMITTER.get(), "binding_strain_emitter");
         addInfo(registry, ModItems.PACT_SEAL.get(), "pact_seal");
         addInfo(registry, ModItems.PACT_WAND.get(), "pact_wand");
     }

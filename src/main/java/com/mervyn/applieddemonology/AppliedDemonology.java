@@ -4,7 +4,6 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import com.mervyn.applieddemonology.network.PactSnapshotPayload;
-import com.mervyn.applieddemonology.part.BindingStrainEmitterPart;
 import com.mervyn.applieddemonology.part.PactMonitorPart;
 import com.mervyn.applieddemonology.part.PactTerminalPart;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
@@ -49,7 +48,6 @@ public class AppliedDemonology {
                         output.accept(ModItems.PACT_STABILIZER.get());
                         output.accept(ModItems.PACT_TERMINAL.get());
                         output.accept(ModItems.PACT_MONITOR.get());
-                        output.accept(ModItems.BINDING_STRAIN_EMITTER.get());
                         output.accept(ModItems.PACT_SEAL.get());
                         output.accept(ModItems.PACT_WAND.get());
                     })
@@ -67,9 +65,7 @@ public class AppliedDemonology {
                 PactMonitorPart.MODEL_FRONT_OFF,
                 PactMonitorPart.MODEL_FRONT_ON,
                 PactTerminalPart.MODEL_FRONT_OFF,
-                PactTerminalPart.MODEL_FRONT_ON,
-                BindingStrainEmitterPart.MODEL_OFF,
-                BindingStrainEmitterPart.MODEL_ON
+                PactTerminalPart.MODEL_FRONT_ON
         );
 
         modContainer.registerConfig(ModConfig.Type.SERVER, AppliedDemonologyConfig.SERVER_SPEC);
