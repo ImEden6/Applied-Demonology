@@ -13,6 +13,8 @@ import com.klikli_dev.modonomicon.api.multiblock.Multiblock;
 import com.klikli_dev.modonomicon.data.MultiblockDataManager;
 import com.klikli_dev.occultism.common.blockentity.GoldenSacrificialBowlBlockEntity;
 import com.klikli_dev.occultism.common.blockentity.SacrificialBowlBlockEntity;
+import com.klikli_dev.occultism.common.entity.job.SpiritJob;
+import com.klikli_dev.occultism.common.entity.job.SpiritJobFactory;
 import com.klikli_dev.occultism.common.entity.spirit.SpiritEntity;
 import com.klikli_dev.occultism.common.ritual.CraftWithSpiritNameRitual;
 import com.klikli_dev.occultism.common.ritual.Ritual;
@@ -20,6 +22,7 @@ import com.klikli_dev.occultism.crafting.recipe.RitualRecipe;
 import com.klikli_dev.occultism.registry.OccultismDataComponents;
 import com.klikli_dev.occultism.registry.OccultismItems;
 import com.klikli_dev.occultism.registry.OccultismRecipes;
+import com.klikli_dev.occultism.registry.OccultismSpiritJobs;
 import com.klikli_dev.occultism.util.ItemNBTUtil;
 import com.mervyn.applieddemonology.block.RitualPatternProviderBlock;
 import com.mervyn.applieddemonology.crafting.RitualProviderTier;
@@ -553,6 +556,14 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
                 if (entity instanceof SpiritEntity spirit) {
                     if (recipe.getSpiritMaxAge() >= 0) {
                         spirit.setSpiritMaxAge(recipe.getSpiritMaxAge());
+                    }
+                    if (recipe.getSpiritJobType() != null) {
+                        SpiritJobFactory jobFactory = OccultismSpiritJobs.REGISTRY.get(recipe.getSpiritJobType());
+                        if (jobFactory != null) {
+                            SpiritJob job = jobFactory.create(spirit);
+                            job.init();
+                            spirit.setJob(job);
+                        }
                     }
                     if (this.castingItem.has(OccultismDataComponents.SPIRIT_NAME.get())) {
                         String name = this.castingItem.get(OccultismDataComponents.SPIRIT_NAME.get());
