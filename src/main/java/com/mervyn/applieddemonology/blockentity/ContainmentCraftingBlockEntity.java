@@ -106,6 +106,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
     @Override
     public void ventStrain(float amount) {
         if (this.spirit.ventStrain(amount)) {
+            setChanged();
             markForUpdate();
         }
     }
@@ -202,6 +203,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
 
         if (!AppliedDemonologyConfig.SERVER.enableStrain.get()) {
             if (this.spirit.clearStrain()) {
+                setChanged();
                 markForUpdate();
             }
             return;
@@ -228,6 +230,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         }
 
         if (this.spirit.syncStrainFraction()) {
+            setChanged();
             markForUpdate();
         }
     }
