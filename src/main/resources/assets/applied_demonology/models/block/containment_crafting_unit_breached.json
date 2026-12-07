@@ -2,19 +2,19 @@
   "parent": "minecraft:block/block",
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "applied_demonology:block/containment_unit_breached"
+    "particle": "applied_demonology:block/containment_unit_frame_breached"
   },
   "children": {
     "frame": {
       "parent": "applied_demonology:block/containment_crafting_unit_frame",
       "textures": {
-        "tex": "applied_demonology:block/containment_unit_breached"
+        "tex": "applied_demonology:block/containment_unit_frame_breached"
       }
     },
     "glass": {
       "parent": "applied_demonology:block/containment_crafting_unit_glass",
       "textures": {
-        "tex": "applied_demonology:block/containment_unit_breached"
+        "tex": "applied_demonology:block/containment_unit_glass_breached"
       }
     }
   },
