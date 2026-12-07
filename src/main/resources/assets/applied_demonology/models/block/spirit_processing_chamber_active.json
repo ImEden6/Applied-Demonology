@@ -2,18 +2,28 @@
   "parent": "minecraft:block/block",
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "applied_demonology:block/spirit_processing_chamber_side"
+    "particle": "applied_demonology:block/spirit_processing_chamber_frame"
   },
   "children": {
-    "base": {
-      "parent": "applied_demonology:block/spirit_processing_chamber"
+    "frame": {
+      "parent": "applied_demonology:block/containment_crafting_unit_frame",
+      "textures": {
+        "tex": "applied_demonology:block/spirit_processing_chamber_frame"
+      }
+    },
+    "glass": {
+      "parent": "applied_demonology:block/containment_crafting_unit_glass",
+      "textures": {
+        "tex": "applied_demonology:block/spirit_processing_chamber_glass"
+      }
     },
     "glow": {
       "parent": "applied_demonology:block/spirit_processing_chamber_glow"
     }
   },
   "item_render_order": [
-    "base",
+    "frame",
+    "glass",
     "glow"
   ]
 }
