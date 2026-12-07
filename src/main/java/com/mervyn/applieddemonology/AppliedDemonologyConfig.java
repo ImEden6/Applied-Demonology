@@ -65,17 +65,17 @@ public class AppliedDemonologyConfig {
             maridHostileOnBreach = builder.define("maridHostileOnBreach", true);
             enableBonusOutputs = builder.define("enableBonusOutputs", true);
             scaleThreadsWithOccultism = builder.define("scaleThreadsWithOccultism", true);
-            maxThreadsPerUnit = builder.defineInRange("maxThreadsPerUnit", 16, 1, 64);
+            maxThreadsPerUnit = builder.defineInRange("maxThreadsPerUnit", 16, 1, 16);
 
             maxBindingStrain = builder.defineInRange("maxBindingStrain", 1200.0, 10.0, 100000.0);
             strainPerTick = builder.defineInRange("strainPerTick", 1.0, 0.0, 1000.0);
             strainDecayPerTick = builder.defineInRange("strainDecayPerTick", 0.5, 0.0, 1000.0);
             maxRefundsPerJob = builder.defineInRange("maxRefundsPerJob", 64, 0, Integer.MAX_VALUE);
 
-            foliotThreads = builder.defineInRange("foliotThreads", 2, 0, 64);
-            djinniThreads = builder.defineInRange("djinniThreads", 4, 0, 64);
-            afritThreads = builder.defineInRange("afritThreads", 8, 0, 64);
-            maridThreads = builder.defineInRange("maridThreads", 16, 0, 64);
+            foliotThreads = builder.defineInRange("foliotThreads", 2, 0, 16);
+            djinniThreads = builder.defineInRange("djinniThreads", 4, 0, 16);
+            afritThreads = builder.defineInRange("afritThreads", 8, 0, 16);
+            maridThreads = builder.defineInRange("maridThreads", 16, 0, 16);
 
             foliotStrainMultiplier = builder.defineInRange("foliotStrainMultiplier", 0.5, 0.0, 100.0);
             djinniStrainMultiplier = builder.defineInRange("djinniStrainMultiplier", 1.0, 0.0, 100.0);
