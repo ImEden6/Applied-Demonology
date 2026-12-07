@@ -59,7 +59,7 @@ public class AppliedDemonologyConfig {
             enableStrain = builder.define("enableStrain", true);
             enableBreach = builder.define("enableBreach", true);
             spawnHostileOnBreach = builder.define("spawnHostileOnBreach", true);
-            foliotHostileOnBreach = builder.define("foliotHostileOnBreach", false);
+            foliotHostileOnBreach = builder.define("foliotHostileOnBreach", true);
             djinniHostileOnBreach = builder.define("djinniHostileOnBreach", true);
             afritHostileOnBreach = builder.define("afritHostileOnBreach", true);
             maridHostileOnBreach = builder.define("maridHostileOnBreach", true);

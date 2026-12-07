@@ -222,6 +222,12 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         return super.isBusy();
     }
 
+    private record MatchedInputs(ItemStack activation, List<ItemStack> secondaries) {
+    }
+
+    private record RitualMatch(RecipeHolder<RitualRecipe> recipe, ItemStack activation, List<ItemStack> secondaries) {
+    }
+
     @Override
     public boolean pushPattern(IPatternDetails patternDetails, KeyCounter[] inputHolder) {
         if (this.casting || !this.pendingOutput.isEmpty() || !this.mainNode.isActive()) {
@@ -237,6 +243,22 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
 
         scanEnvironment();
 
+        List<ItemStack> patternInputs = flattenInputs(inputHolder);
+        AEItemKey desiredOutput = patternDetails.getPrimaryOutput().what() instanceof AEItemKey outKey ? outKey : null;
+        RitualMatch match = findMatchingRitual(level, hostPos, patternInputs, desiredOutput);
+        if (match == null) {
+            return false;
+        }
+
+        if (!fillSecondaryBowls(level, hostPos, match.secondaries())) {
+            return false;
+        }
+
+        startCasting(level, hostPos, hostBe, match);
+        return true;
+    }
+
+    private List<ItemStack> flattenInputs(KeyCounter[] inputHolder) {
         List<ItemStack> patternInputs = new ArrayList<>();
         for (KeyCounter counter : inputHolder) {
             for (var entry : counter) {
@@ -248,78 +270,75 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
                 }
             }
         }
+        return patternInputs;
+    }
 
-        AEItemKey desiredOutput = patternDetails.getPrimaryOutput().what() instanceof AEItemKey outKey ? outKey : null;
+    @Nullable
+    private MatchedInputs matchRecipeInputs(RitualRecipe recipe, List<ItemStack> patternInputs) {
+        for (int i = 0; i < patternInputs.size(); i++) {
+            ItemStack candidate = patternInputs.get(i);
+            if (!recipe.getActivationItem().test(candidate)) {
+                continue;
+            }
+            List<ItemStack> remaining = new ArrayList<>(patternInputs);
+            remaining.remove(i);
+
+            List<ItemStack> matchedForRecipe = new ArrayList<>();
+            boolean allFound = true;
+
+            for (Ingredient needed : recipe.getIngredients()) {
+                int foundIndex = -1;
+                for (int j = 0; j < remaining.size(); j++) {
+                    if (needed.test(remaining.get(j))) {
+                        foundIndex = j;
+                        break;
+                    }
+                }
+                if (foundIndex != -1) {
+                    matchedForRecipe.add(remaining.remove(foundIndex));
+                } else {
+                    allFound = false;
+                    break;
+                }
+            }
+
+            if (allFound && remaining.isEmpty()) {
+                return new MatchedInputs(candidate, matchedForRecipe);
+            }
+        }
+        return null;
+    }
+
+    private boolean matchesDesiredOutput(RitualRecipe recipe, @Nullable AEItemKey desiredOutput, Level level) {
+        if (desiredOutput == null) {
+            return true;
+        }
+        ItemStack recipeOut = recipe.getResultItem(level.registryAccess());
+        if (desiredOutput.getItem() == OccultismItems.FLAME_AUTOMATION.get()) {
+            if (!isNonItemRitual(recipe, recipeOut)) {
+                return false;
+            }
+            ItemStack expectedFlame = createAutomationFlame(recipe);
+            String desiredName = ItemNBTUtil.getBoundSpiritName(desiredOutput.toStack());
+            String expectedName = ItemNBTUtil.getBoundSpiritName(expectedFlame);
+            return desiredName.isEmpty() || desiredName.equals(expectedName);
+        }
+        return recipeOut.isEmpty() || desiredOutput.matches(recipeOut);
+    }
+
+    @Nullable
+    private RitualMatch findMatchingRitual(Level level, BlockPos hostPos, List<ItemStack> patternInputs,
+            @Nullable AEItemKey desiredOutput) {
         var recipes = level.getRecipeManager().getAllRecipesFor(OccultismRecipes.RITUAL_TYPE.get());
-
-        RecipeHolder<RitualRecipe> matchedRecipe = null;
-        ItemStack matchedActivationItem = ItemStack.EMPTY;
-        List<ItemStack> matchedSecondaryItems = new ArrayList<>();
         String rejection = "";
         String expectedPentacle = "";
 
         for (var holder : recipes) {
             RitualRecipe r = holder.value();
-            ItemStack candidateActivation = ItemStack.EMPTY;
-            List<ItemStack> candidateSecondaries = null;
-
-            for (int i = 0; i < patternInputs.size(); i++) {
-                ItemStack candidate = patternInputs.get(i);
-                if (!r.getActivationItem().test(candidate)) {
-                    continue;
-                }
-                List<ItemStack> remaining = new ArrayList<>(patternInputs);
-                remaining.remove(i);
-
-                List<Ingredient> neededIngredients = new ArrayList<>(r.getIngredients());
-                List<ItemStack> matchedForRecipe = new ArrayList<>();
-                boolean allFound = true;
-
-                for (Ingredient needed : neededIngredients) {
-                    int foundIndex = -1;
-                    for (int j = 0; j < remaining.size(); j++) {
-                        if (needed.test(remaining.get(j))) {
-                            foundIndex = j;
-                            break;
-                        }
-                    }
-                    if (foundIndex != -1) {
-                        matchedForRecipe.add(remaining.remove(foundIndex));
-                    } else {
-                        allFound = false;
-                        break;
-                    }
-                }
-
-                if (allFound && remaining.isEmpty()) {
-                    candidateActivation = candidate;
-                    candidateSecondaries = matchedForRecipe;
-                    break;
-                }
-            }
-
-            if (candidateSecondaries == null) {
+            MatchedInputs inputs = matchRecipeInputs(r, patternInputs);
+            if (inputs == null || !matchesDesiredOutput(r, desiredOutput, level)) {
                 continue;
             }
-
-            if (desiredOutput != null) {
-                ItemStack recipeOut = r.getResultItem(level.registryAccess());
-                boolean isNonItemRitual = isNonItemRitual(r, recipeOut);
-                if (desiredOutput.getItem() == OccultismItems.FLAME_AUTOMATION.get()) {
-                    if (!isNonItemRitual) {
-                        continue;
-                    }
-                    ItemStack expectedFlame = createAutomationFlame(r);
-                    String desiredName = ItemNBTUtil.getBoundSpiritName(desiredOutput.toStack());
-                    String expectedName = ItemNBTUtil.getBoundSpiritName(expectedFlame);
-                    if (!desiredName.isEmpty() && !desiredName.equals(expectedName)) {
-                        continue;
-                    }
-                } else if (!recipeOut.isEmpty() && !desiredOutput.matches(recipeOut)) {
-                    continue;
-                }
-            }
-
             if (r.requiresSacrifice()) {
                 rejection = "requires_sacrifice";
                 continue;
@@ -328,30 +347,25 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
                 rejection = "requires_item_use";
                 continue;
             }
-
             Multiblock pentacle = r.getPentacle();
             if (pentacle == null || pentacle.validate(level, hostPos) == null) {
                 rejection = this.detectedPentacleId == null ? "no_pentacle" : "wrong_pentacle";
                 expectedPentacle = r.getPentacleId() != null ? r.getPentacleId().toString() : "";
                 continue;
             }
-
-            matchedRecipe = holder;
-            matchedActivationItem = candidateActivation;
-            matchedSecondaryItems = candidateSecondaries;
-            break;
+            return new RitualMatch(holder, inputs.activation(), inputs.secondaries());
         }
 
-        if (matchedRecipe == null) {
-            if (!rejection.isEmpty()) {
-                this.lastRejectReason = rejection;
-                this.expectedPentacleId = expectedPentacle;
-                playRejectEffects(level, hostPos);
-                this.host.saveChanges();
-            }
-            return false;
+        if (!rejection.isEmpty()) {
+            this.lastRejectReason = rejection;
+            this.expectedPentacleId = expectedPentacle;
+            playRejectEffects(level, hostPos);
+            this.host.saveChanges();
         }
+        return null;
+    }
 
+    private boolean fillSecondaryBowls(Level level, BlockPos hostPos, List<ItemStack> secondaryItems) {
         List<SacrificialBowlBlockEntity> emptySecondaryBowls = new ArrayList<>();
         for (BlockPos pos : this.cachedSecondaryBowlPositions) {
             BlockEntity be = level.getBlockEntity(pos);
@@ -360,7 +374,7 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
             }
         }
 
-        if (matchedSecondaryItems.size() > emptySecondaryBowls.size()) {
+        if (secondaryItems.size() > emptySecondaryBowls.size()) {
             this.lastRejectReason = "not_enough_bowls";
             this.expectedPentacleId = "";
             playRejectEffects(level, hostPos);
@@ -370,9 +384,9 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
 
         List<SacrificialBowlBlockEntity> filledBowls = new ArrayList<>();
         this.activeBowlPositions.clear();
-        for (int i = 0; i < matchedSecondaryItems.size(); i++) {
+        for (int i = 0; i < secondaryItems.size(); i++) {
             SacrificialBowlBlockEntity bowl = emptySecondaryBowls.get(i);
-            if (!bowl.itemStackHandler.insertItem(0, matchedSecondaryItems.get(i), false).isEmpty()) {
+            if (!bowl.itemStackHandler.insertItem(0, secondaryItems.get(i), false).isEmpty()) {
                 clearBowls(filledBowls);
                 this.activeBowlPositions.clear();
                 return false;
@@ -380,15 +394,18 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
             filledBowls.add(bowl);
             this.activeBowlPositions.add(bowl.getBlockPos().immutable());
         }
+        return true;
+    }
 
-        RitualRecipe recipe = matchedRecipe.value();
+    private void startCasting(Level level, BlockPos hostPos, BlockEntity hostBe, RitualMatch match) {
+        RitualRecipe recipe = match.recipe().value();
         RitualProviderTier tier = hostBe.getBlockState().getBlock() instanceof RitualPatternProviderBlock rpp
                 ? rpp.getTier()
                 : RitualProviderTier.BASE;
         double speedMult = Math.max(0.1, tier.getSpeedMultiplier());
         this.casting = true;
-        this.activeRecipeId = matchedRecipe.id();
-        this.castingItem = matchedActivationItem.copy();
+        this.activeRecipeId = match.recipe().id();
+        this.castingItem = match.activation().copy();
         this.ritualElapsedTicks = 0;
         this.ritualDurationTicks = Math.max(20, (int) Math.round((recipe.getDuration() * 20.0) / speedMult));
         int ingredientCount = Math.max(1, this.activeBowlPositions.size());
@@ -400,7 +417,6 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
 
         playStartEffects(level, hostPos);
         this.host.saveChanges();
-        return true;
     }
 
     public boolean serverTick(Level level, BlockPos pos, IActionSource actionSource) {

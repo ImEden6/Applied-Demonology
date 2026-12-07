@@ -73,7 +73,7 @@ public enum SpiritTier implements StringRepresentable {
 
     public boolean shouldSpawnHostileOnBreach() {
         if (!AppliedDemonologyConfig.SERVER_SPEC.isLoaded()) {
-            return this != FOLIOT && this != NONE;
+            return this != NONE;
         }
         if (!AppliedDemonologyConfig.SERVER.spawnHostileOnBreach.get()) {
             return false;

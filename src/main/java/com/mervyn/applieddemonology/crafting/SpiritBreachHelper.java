@@ -3,28 +3,46 @@ package com.mervyn.applieddemonology.crafting;
 import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import com.klikli_dev.occultism.common.entity.spirit.AfritWildEntity;
 import com.klikli_dev.occultism.common.entity.spirit.DjinniEntity;
 import com.klikli_dev.occultism.common.entity.spirit.FoliotEntity;
 import com.klikli_dev.occultism.common.entity.spirit.MaridUnboundEntity;
+import com.klikli_dev.occultism.common.item.tool.SoulGemItem;
 import com.klikli_dev.occultism.registry.OccultismEntities;
+import com.klikli_dev.occultism.util.EntityUtil;
 
 import com.mervyn.applieddemonology.AppliedDemonology;
 
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.Level;
 
 public final class SpiritBreachHelper {
+    private static final DustParticleOptions CRITICAL_SPARK = new DustParticleOptions(new Vector3f(1.0f, 0.35f, 0.25f), 0.75f);
+    private static final DustParticleOptions STRAINED_SPARK = new DustParticleOptions(new Vector3f(0.95f, 0.7f, 0.25f), 0.6f);
+
     private SpiritBreachHelper() {
     }
 
@@ -145,5 +163,88 @@ public final class SpiritBreachHelper {
                 serverPlayer.getAdvancements().award(holder, criterion);
             }
         }
+    }
+
+    public static void animateStrainTick(Level level, BlockPos pos, RandomSource random) {
+        if (!(level.getBlockEntity(pos) instanceof IBoundSpiritMachine be) || be.isBreached() || !be.hasBoundSpirit()) {
+            return;
+        }
+        StrainBand band = be.getStrainBand();
+        float strain = be.getStrainFraction();
+        if (band == StrainBand.STRAINED) {
+            if (random.nextFloat() < 0.35f) {
+                Direction face = Direction.getRandom(random);
+                double x = pos.getX() + 0.5 + face.getStepX() * 0.52 + (face.getStepX() == 0 ? random.nextDouble() - 0.5 : 0);
+                double y = pos.getY() + 0.5 + face.getStepY() * 0.52 + (face.getStepY() == 0 ? random.nextDouble() - 0.5 : 0);
+                double z = pos.getZ() + 0.5 + face.getStepZ() * 0.52 + (face.getStepZ() == 0 ? random.nextDouble() - 0.5 : 0);
+                level.addParticle(STRAINED_SPARK, x, y, z, 0, 0.02, 0);
+            }
+            if (random.nextFloat() < 0.06f) {
+                level.playLocalSound(pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.25f, 0.55f + random.nextFloat() * 0.1f, false);
+            }
+        } else if (band == StrainBand.CRITICAL) {
+            int sparks = 2 + (int) ((strain - 0.75f) * 20);
+            for (int i = 0; i < sparks; i++) {
+                Direction face = Direction.getRandom(random);
+                double x = pos.getX() + 0.5 + face.getStepX() * 0.52 + (face.getStepX() == 0 ? random.nextDouble() - 0.5 : 0);
+                double y = pos.getY() + 0.5 + face.getStepY() * 0.52 + (face.getStepY() == 0 ? random.nextDouble() - 0.5 : 0);
+                double z = pos.getZ() + 0.5 + face.getStepZ() * 0.52 + (face.getStepZ() == 0 ? random.nextDouble() - 0.5 : 0);
+                level.addParticle(CRITICAL_SPARK, x, y, z, face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05);
+            }
+            if (random.nextFloat() < 0.18f) {
+                level.playLocalSound(pos, SoundEvents.GLASS_HIT, SoundSource.BLOCKS, 0.45f, 1.4f + random.nextFloat() * 0.4f, false);
+            }
+            if (random.nextFloat() < 0.12f) {
+                level.playLocalSound(pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.5f, 1.6f + random.nextFloat() * 0.3f, false);
+            }
+        }
+    }
+
+    @Nullable
+    public static ItemInteractionResult tryHandleSoulGem(ItemStack heldItem, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        if (!(level.getBlockEntity(pos) instanceof IBoundSpiritMachine machine) || !(heldItem.getItem() instanceof SoulGemItem)) {
+            return null;
+        }
+        if (level.isClientSide) {
+            return ItemInteractionResult.sidedSuccess(true);
+        }
+        if (heldItem.has(DataComponents.ENTITY_DATA)) {
+            if (!machine.hasBoundSpirit() && !machine.isBreached()) {
+                CustomData customData = heldItem.get(DataComponents.ENTITY_DATA);
+                if (customData != null) {
+                    CompoundTag tag = customData.copyTag();
+                    EntityType<?> type = EntityUtil.entityTypeFromNbt(tag);
+                    SpiritTier tier = SpiritTier.fromEntityType(type);
+                    if (tier != SpiritTier.NONE) {
+                        machine.bindSpirit(tag, tier);
+                        if (tier == SpiritTier.MARID) {
+                            awardAdvancement(player, "marid_bound", "bound_marid");
+                        }
+                        heldItem.remove(DataComponents.ENTITY_DATA);
+                        player.setItemInHand(hand, heldItem);
+                        Component tierLabel = Component.translatable("spirit_tier.applied_demonology." + tier.getSerializedName());
+                        String spiritName = machine.getBoundSpiritName();
+                        Component msg = spiritName.isEmpty()
+                                ? Component.translatable("message.applied_demonology.spirit_bound", tierLabel)
+                                : Component.translatable("message.applied_demonology.spirit_bound_named", spiritName, tierLabel);
+                        player.displayClientMessage(msg, true);
+                        return ItemInteractionResult.sidedSuccess(false);
+                    }
+                }
+            } else if (machine.isBreached()) {
+                player.displayClientMessage(Component.translatable("message.applied_demonology.must_repair_first"), true);
+                return ItemInteractionResult.sidedSuccess(false);
+            }
+        } else if (machine.hasBoundSpirit() && !machine.isBreached()) {
+            CompoundTag tag = machine.getBoundSpiritTag();
+            if (tag != null) {
+                heldItem.set(DataComponents.ENTITY_DATA, CustomData.of(tag));
+                machine.unbindSpirit();
+                player.setItemInHand(hand, heldItem);
+                player.displayClientMessage(Component.translatable("message.applied_demonology.spirit_extracted"), true);
+                return ItemInteractionResult.sidedSuccess(false);
+            }
+        }
+        return null;
     }
 }

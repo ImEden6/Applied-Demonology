@@ -2,8 +2,6 @@ package com.mervyn.applieddemonology.blockentity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -14,9 +12,8 @@ import com.klikli_dev.occultism.crafting.recipe.TieredSingleRecipeInput;
 import com.klikli_dev.occultism.registry.OccultismRecipes;
 import com.mervyn.applieddemonology.AppliedDemonologyConfig;
 import com.mervyn.applieddemonology.block.SpiritProcessingChamberBlock;
-import com.mervyn.applieddemonology.crafting.BoundSpiritData;
+import com.mervyn.applieddemonology.crafting.BoundSpiritState;
 import com.mervyn.applieddemonology.crafting.IBoundSpiritMachine;
-import com.mervyn.applieddemonology.crafting.SpiritBreachHelper;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
 import com.mervyn.applieddemonology.registry.ModBlockEntities;
 import com.mervyn.applieddemonology.registry.ModBlocks;
@@ -60,21 +57,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity implements ICraftingMachine, IBoundSpiritMachine {
     private final IActionSource actionSource = new MachineSource(this);
-
-    @Nullable
-    private CompoundTag boundSpiritTag;
-    private SpiritTier boundTier = SpiritTier.NONE;
-    private String boundSpiritName = "";
-    private float bindingStrain = 0.0f;
-    private float strainFraction = 0.0f;
-    private boolean breached = false;
-
-    @Nullable
-    private UUID escapedSpiritUuid;
-    @Nullable
-    private CompoundTag escapedSpiritTag;
-    private SpiritTier escapedTier = SpiritTier.NONE;
-    private String escapedSpiritName = "";
+    private final BoundSpiritState spirit = new BoundSpiritState();
 
     private ItemStack activeInput = ItemStack.EMPTY;
     private ItemStack activeOutput = ItemStack.EMPTY;
@@ -92,53 +75,50 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
 
     @Override
     public boolean hasBoundSpirit() {
-        return this.boundSpiritTag != null && this.boundTier != SpiritTier.NONE;
+        return this.spirit.hasBoundSpirit();
     }
 
     @Override
     public boolean isBreached() {
-        return this.breached;
+        return this.spirit.isBreached();
     }
 
     @Override
     public SpiritTier getBoundTier() {
-        return this.boundTier;
+        return this.spirit.getBoundTier();
     }
 
     @Override
     public String getBoundSpiritName() {
-        return this.boundSpiritName;
+        return this.spirit.getBoundSpiritName();
     }
 
     @Override
     @Nullable
     public CompoundTag getBoundSpiritTag() {
-        return this.boundSpiritTag;
+        return this.spirit.getBoundSpiritTag();
     }
 
     @Override
     public float getBindingStrain() {
-        return this.bindingStrain;
+        return this.spirit.getBindingStrain();
     }
 
     @Override
     public float getStrainFraction() {
-        return this.strainFraction;
+        return this.spirit.getStrainFraction();
     }
 
     @Override
     public void setStrainFraction(float fraction) {
-        float clamped = Math.max(0.0f, Math.min(1.0f, fraction));
-        float max = (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get();
-        this.bindingStrain = clamped * max;
-        this.strainFraction = clamped;
+        this.spirit.setStrainFraction(fraction);
         setChanged();
         markForUpdate();
     }
 
     @Override
     public boolean hasRecalledSpiritCandidate() {
-        return this.breached && this.escapedSpiritUuid != null && this.escapedSpiritTag != null && this.escapedTier != SpiritTier.NONE;
+        return this.spirit.hasRecalledSpiritCandidate();
     }
 
     public boolean isProcessing() {
@@ -170,13 +150,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
 
     @Override
     public void bindSpirit(CompoundTag tag, SpiritTier tier) {
-        this.boundSpiritTag = tag;
-        this.boundTier = tier;
-        this.boundSpiritName = SpiritBreachHelper.extractSpiritName(tag, this.level != null ? this.level.registryAccess() : null);
-        this.breached = false;
-        this.bindingStrain = 0.0f;
-        this.strainFraction = 0.0f;
-        clearEscapedData();
+        this.spirit.bind(tag, tier, this.level != null ? this.level.registryAccess() : null);
         setChanged();
         saveChanges();
         updateBlockState();
@@ -185,77 +159,31 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
 
     @Override
     public void unbindSpirit() {
-        this.boundSpiritTag = null;
-        this.boundTier = SpiritTier.NONE;
-        this.boundSpiritName = "";
-        this.breached = false;
-        this.bindingStrain = 0.0f;
-        this.strainFraction = 0.0f;
-        clearEscapedData();
+        this.spirit.unbind();
         setChanged();
         saveChanges();
         updateBlockState();
         markForUpdate();
     }
 
-    private void clearEscapedData() {
-        this.escapedSpiritUuid = null;
-        this.escapedSpiritTag = null;
-        this.escapedTier = SpiritTier.NONE;
-        this.escapedSpiritName = "";
-    }
-
     @Override
     public void ventStrain(float amount) {
-        if (this.breached || !hasBoundSpirit() || amount <= 0.0f || this.bindingStrain <= 0.0f) {
-            return;
+        if (this.spirit.ventStrain(amount)) {
+            markForUpdate();
         }
-        this.bindingStrain = Math.max(0.0f, this.bindingStrain - amount);
-        syncStrainFraction();
     }
 
     @Override
     public void ventStrainFraction(float fraction) {
-        if (this.breached || !hasBoundSpirit() || fraction <= 0.0f) {
-            return;
+        if (this.spirit.ventStrainFraction(fraction)) {
+            setChanged();
+            markForUpdate();
         }
-        float max = (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get();
-        this.bindingStrain = Math.max(0.0f, this.bindingStrain - max * fraction);
-        this.strainFraction = this.bindingStrain / max;
-        setChanged();
-        markForUpdate();
     }
 
     @Override
     public void triggerBreach(Level level, BlockPos pos) {
-        SpiritTier previousTier = this.boundTier;
-        String previousName = this.boundSpiritName;
-        CompoundTag previousTag = this.boundSpiritTag != null ? this.boundSpiritTag.copy() : null;
-
-        this.boundSpiritTag = null;
-        this.boundTier = SpiritTier.NONE;
-        this.boundSpiritName = "";
-        this.bindingStrain = 0.0f;
-        this.strainFraction = 0.0f;
-        this.breached = true;
-
-        if (level instanceof ServerLevel serverLevel) {
-            serverLevel.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.0f, 0.8f);
-            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    20, 0.35, 0.35, 0.35, 0.02);
-            serverLevel.sendParticles(ParticleTypes.WITCH, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
-                    15, 0.4, 0.4, 0.4, 0.1);
-            UUID spawned = SpiritBreachHelper.spawnHostileSpirit(serverLevel, pos, previousTier, previousName);
-            if (spawned != null && previousTag != null) {
-                this.escapedSpiritUuid = spawned;
-                this.escapedSpiritTag = previousTag;
-                this.escapedTier = previousTier;
-                this.escapedSpiritName = previousName;
-            } else {
-                clearEscapedData();
-            }
-        }
-
+        this.spirit.triggerBreach(level, pos);
         setChanged();
         saveChanges();
         updateBlockState();
@@ -264,23 +192,10 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
 
     @Override
     public boolean repairBreach(Level level, BlockPos pos) {
-        if (!this.breached) {
+        if (!this.spirit.isBreached()) {
             return false;
         }
-        boolean recalled = false;
-        if (level instanceof ServerLevel serverLevel && this.escapedSpiritUuid != null && this.escapedSpiritTag != null && this.escapedTier != SpiritTier.NONE) {
-            double radius = AppliedDemonologyConfig.SERVER.pactSealRecallRadius.get();
-            if (SpiritBreachHelper.tryRecallEscapedEntity(serverLevel, pos, this.escapedSpiritUuid, radius)) {
-                this.boundSpiritTag = this.escapedSpiritTag.copy();
-                this.boundTier = this.escapedTier;
-                this.boundSpiritName = this.escapedSpiritName;
-                recalled = true;
-            }
-        }
-        this.breached = false;
-        this.bindingStrain = 0.0f;
-        this.strainFraction = 0.0f;
-        clearEscapedData();
+        boolean recalled = this.spirit.repairBreach(level, pos);
         setChanged();
         saveChanges();
         updateBlockState();
@@ -299,7 +214,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
 
     @Override
     public boolean acceptsPlans() {
-        return hasBoundSpirit() && !this.breached && !isProcessing() && this.pendingOutputs.isEmpty();
+        return hasBoundSpirit() && !this.spirit.isBreached() && !isProcessing() && this.pendingOutputs.isEmpty();
     }
 
     @Override
@@ -339,10 +254,11 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
         }
 
         int totalCount = matched.baseOutput.getCount() * inputCount;
+        SpiritTier tier = this.spirit.getBoundTier();
         if (matched.allowMultiplier) {
             int bonusPerUnit = 0;
             for (int i = 0; i < inputCount; i++) {
-                bonusPerUnit += this.boundTier.calculateBonusOutputs(this.level.random);
+                bonusPerUnit += tier.calculateBonusOutputs(this.level.random);
             }
             totalCount += bonusPerUnit * matched.baseOutput.getCount();
         }
@@ -350,7 +266,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
         ItemStack finalOutput = matched.baseOutput.copy();
         finalOutput.setCount(totalCount);
 
-        double timeMult = this.boundTier.getTimeMultiplier();
+        double timeMult = tier.getTimeMultiplier();
         int scaledTicks = Math.max(4, (int) Math.round(matched.baseTicks * timeMult) * inputCount);
 
         this.activeInput = inputStack.copy();
@@ -371,7 +287,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
 
     @Nullable
     private MatchedRecipe findMatchingRecipe(Level level, ItemStack inputStack, AEItemKey desiredOutput) {
-        int tierIndex = this.boundTier.getTierIndex();
+        int tierIndex = this.spirit.getBoundTier().getTierIndex();
         TieredSingleRecipeInput tieredInput = new TieredSingleRecipeInput(inputStack, tierIndex);
 
         for (var holder : level.getRecipeManager().getAllRecipesFor(OccultismRecipes.CRUSHING_TYPE.get())) {
@@ -428,7 +344,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
             flushPendingOutputs(level, pos);
         }
 
-        if (this.breached || !hasBoundSpirit()) {
+        if (this.spirit.isBreached() || !hasBoundSpirit()) {
             updateBlockState();
             return;
         }
@@ -447,16 +363,16 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
 
                     if (AppliedDemonologyConfig.SERVER.enableStrain.get()) {
                         double strainRate = AppliedDemonologyConfig.SERVER.strainPerTick.get()
-                                * this.boundTier.getStrainMultiplier()
+                                * this.spirit.getBoundTier().getStrainMultiplier()
                                 * AppliedDemonologyConfig.SERVER.processingChamberStrainMultiplier.get();
-                        this.bindingStrain += (float) strainRate;
+                        this.spirit.addStrain((float) strainRate);
                         float maxStrain = (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get();
-                        if (this.bindingStrain >= maxStrain) {
+                        if (this.spirit.getBindingStrain() >= maxStrain) {
                             if (AppliedDemonologyConfig.SERVER.enableBreach.get()) {
                                 triggerBreach(level, pos);
                                 return;
                             } else {
-                                this.bindingStrain = maxStrain;
+                                this.spirit.clampStrain(maxStrain);
                             }
                         }
                     }
@@ -480,15 +396,17 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
                     }
                 }
             }
-        } else if (this.bindingStrain > 0.0f) {
+        } else if (this.spirit.getBindingStrain() > 0.0f) {
             if (!AppliedDemonologyConfig.SERVER.enableStrain.get()) {
-                this.bindingStrain = 0.0f;
+                this.spirit.clearStrain();
             } else {
-                this.bindingStrain = Math.max(0.0f, this.bindingStrain - (float) (double) AppliedDemonologyConfig.SERVER.strainDecayPerTick.get());
+                this.spirit.decayStrain((float) (double) AppliedDemonologyConfig.SERVER.strainDecayPerTick.get());
             }
         }
 
-        syncStrainFraction();
+        if (this.spirit.syncStrainFraction()) {
+            markForUpdate();
+        }
         updateBlockState();
     }
 
@@ -558,24 +476,15 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
         }
     }
 
-    private void syncStrainFraction() {
-        float maxStrain = (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get();
-        float fraction = maxStrain > 0.0f ? Math.min(1.0f, this.bindingStrain / maxStrain) : 0.0f;
-        if (!this.breached && (Math.round(fraction * 100) != Math.round(this.strainFraction * 100)
-                || (fraction == 0.0f && this.strainFraction != 0.0f))) {
-            this.strainFraction = fraction;
-            markForUpdate();
-        }
-    }
-
     private void updateBlockState() {
         if (this.level != null && !this.level.isClientSide) {
             BlockState current = this.level.getBlockState(this.worldPosition);
             if (current.getBlock() instanceof SpiritProcessingChamberBlock) {
-                boolean active = isProcessing() && !this.breached && hasBoundSpirit();
+                boolean breached = this.spirit.isBreached();
+                boolean active = isProcessing() && !breached && hasBoundSpirit();
                 BlockState next = current
                         .setValue(SpiritProcessingChamberBlock.ACTIVE, active)
-                        .setValue(SpiritProcessingChamberBlock.BREACHED, this.breached);
+                        .setValue(SpiritProcessingChamberBlock.BREACHED, breached);
                 if (!next.equals(current)) {
                     this.level.setBlock(this.worldPosition, next, 3);
                 }
@@ -583,91 +492,49 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
         }
     }
 
-    private BoundSpiritData toBoundSpiritData() {
-        if (!this.breached && !hasBoundSpirit()) {
-            return BoundSpiritData.EMPTY;
-        }
-        return new BoundSpiritData(
-                this.boundTier,
-                this.boundSpiritName,
-                Optional.ofNullable(this.boundSpiritTag).map(CompoundTag::copy),
-                this.breached
-        );
-    }
-
-    private void applyBoundSpiritData(@Nullable BoundSpiritData data) {
-        if (data == null || data.isEmpty()) {
-            return;
-        }
-        this.breached = data.breached();
-        if (!this.breached && data.tier() != SpiritTier.NONE && data.spiritTag().isPresent()) {
-            this.boundTier = data.tier();
-            this.boundSpiritTag = data.spiritTag().get().copy();
-            this.boundSpiritName = data.spiritName();
-        } else {
-            this.boundTier = SpiritTier.NONE;
-            this.boundSpiritTag = null;
-            this.boundSpiritName = "";
-        }
-        this.bindingStrain = 0.0f;
-        this.strainFraction = 0.0f;
-        clearEscapedData();
-        setChanged();
-        updateBlockState();
-        markForUpdate();
-    }
-
     @Override
     public void exportSettings(SettingsFrom mode, DataComponentMap.Builder builder, @Nullable Player player) {
         super.exportSettings(mode, builder, player);
-        if (mode == SettingsFrom.DISMANTLE_ITEM) {
-            BoundSpiritData data = toBoundSpiritData();
-            if (!data.isEmpty()) {
-                builder.set(ModDataComponents.BOUND_SPIRIT.get(), data);
-            }
-        }
+        this.spirit.exportSettings(mode, builder);
     }
 
     @Override
     public void importSettings(SettingsFrom mode, DataComponentMap input, @Nullable Player player) {
         super.importSettings(mode, input, player);
-        if (mode == SettingsFrom.DISMANTLE_ITEM) {
-            applyBoundSpiritData(input.get(ModDataComponents.BOUND_SPIRIT.get()));
+        if (this.spirit.importSettings(mode, input)) {
+            setChanged();
+            updateBlockState();
+            markForUpdate();
         }
     }
 
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        BoundSpiritData data = toBoundSpiritData();
-        if (!data.isEmpty()) {
-            components.set(ModDataComponents.BOUND_SPIRIT.get(), data);
-        }
+        this.spirit.collectImplicitComponents(components);
     }
 
     @Override
     protected void applyImplicitComponents(DataComponentInput componentInput) {
         super.applyImplicitComponents(componentInput);
-        applyBoundSpiritData(componentInput.get(ModDataComponents.BOUND_SPIRIT.get()));
+        if (this.spirit.applyData(componentInput.get(ModDataComponents.BOUND_SPIRIT.get()))) {
+            setChanged();
+            updateBlockState();
+            markForUpdate();
+        }
     }
 
     @Override
     protected void writeToStream(RegistryFriendlyByteBuf data) {
         super.writeToStream(data);
-        data.writeEnum(this.boundTier);
-        data.writeUtf(this.boundSpiritName);
-        data.writeBoolean(this.breached);
-        data.writeFloat(this.breached ? 0.0f : this.strainFraction);
+        this.spirit.writeToStream(data);
         ItemStack.OPTIONAL_STREAM_CODEC.encode(data, this.activeInput);
     }
 
     @Override
     protected boolean readFromStream(RegistryFriendlyByteBuf data) {
         boolean changed = super.readFromStream(data);
-        this.boundTier = data.readEnum(SpiritTier.class);
-        this.boundSpiritName = data.readUtf();
-        this.breached = data.readBoolean();
-        this.strainFraction = data.readFloat();
+        this.spirit.readFromStream(data);
         this.activeInput = ItemStack.OPTIONAL_STREAM_CODEC.decode(data);
         return changed;
     }
@@ -675,23 +542,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
     @Override
     public void saveAdditional(CompoundTag data, HolderLookup.Provider registries) {
         super.saveAdditional(data, registries);
-        data.putBoolean("breached", this.breached);
-        data.putFloat("bindingStrain", this.bindingStrain);
-        data.putString("boundTier", this.boundTier.name());
-        data.putString("boundSpiritName", this.boundSpiritName);
-        if (this.boundSpiritTag != null) {
-            data.put("boundSpirit", this.boundSpiritTag);
-        }
-        if (this.escapedSpiritUuid != null) {
-            data.putUUID("escapedSpiritUuid", this.escapedSpiritUuid);
-        }
-        if (this.escapedSpiritTag != null) {
-            data.put("escapedSpiritTag", this.escapedSpiritTag);
-        }
-        if (this.escapedTier != SpiritTier.NONE) {
-            data.putString("escapedTier", this.escapedTier.name());
-            data.putString("escapedSpiritName", this.escapedSpiritName);
-        }
+        this.spirit.saveAdditional(data);
         if (!this.activeInput.isEmpty()) {
             data.put("activeInput", this.activeInput.save(registries));
         }
@@ -716,32 +567,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
     @Override
     public void loadTag(CompoundTag data, HolderLookup.Provider registries) {
         super.loadTag(data, registries);
-        this.breached = data.getBoolean("breached");
-        this.bindingStrain = data.getFloat("bindingStrain");
-        if (data.contains("boundTier")) {
-            try {
-                this.boundTier = SpiritTier.valueOf(data.getString("boundTier"));
-            } catch (IllegalArgumentException e) {
-                this.boundTier = SpiritTier.NONE;
-            }
-        }
-        this.boundSpiritTag = data.contains("boundSpirit") ? data.getCompound("boundSpirit") : null;
-        this.boundSpiritName = data.getString("boundSpiritName");
-        if (this.boundSpiritName.isEmpty() && this.boundSpiritTag != null) {
-            this.boundSpiritName = SpiritBreachHelper.extractSpiritName(this.boundSpiritTag, registries);
-        }
-        this.escapedSpiritUuid = data.hasUUID("escapedSpiritUuid") ? data.getUUID("escapedSpiritUuid") : null;
-        this.escapedSpiritTag = data.contains("escapedSpiritTag") ? data.getCompound("escapedSpiritTag") : null;
-        if (data.contains("escapedTier")) {
-            try {
-                this.escapedTier = SpiritTier.valueOf(data.getString("escapedTier"));
-            } catch (IllegalArgumentException e) {
-                this.escapedTier = SpiritTier.NONE;
-            }
-        } else {
-            this.escapedTier = SpiritTier.NONE;
-        }
-        this.escapedSpiritName = data.getString("escapedSpiritName");
+        this.spirit.loadTag(data, registries);
         this.activeInput = ItemStack.parseOptional(registries, data.getCompound("activeInput"));
         this.activeOutput = ItemStack.parseOptional(registries, data.getCompound("activeOutput"));
         this.activeProcessTicks = data.getInt("activeProcessTicks");
@@ -756,9 +582,5 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
                 this.pendingOutputs.add(parsed);
             }
         }
-        float maxStrain = AppliedDemonologyConfig.SERVER_SPEC.isLoaded()
-                ? (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get()
-                : 1200.0f;
-        this.strainFraction = maxStrain > 0.0f ? Math.min(1.0f, this.bindingStrain / maxStrain) : 0.0f;
     }
 }
