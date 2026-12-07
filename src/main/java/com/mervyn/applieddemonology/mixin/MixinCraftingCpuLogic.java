@@ -78,12 +78,13 @@ public abstract class MixinCraftingCpuLogic {
         return success;
     }
 
-    @Inject(method = "insert", at = @At("HEAD"))
+    @Inject(method = "insert", at = @At("RETURN"))
     private void appliedDemonology$handleBonusByproducts(AEKey what, long amount, Actionable type, CallbackInfoReturnable<Long> cir) {
-        if (type == Actionable.MODULATE && this.job != null && what != null) {
+        long accepted = cir.getReturnValueJ();
+        if (type == Actionable.MODULATE && this.job != null && what != null && accepted > 0) {
             Long pending = appliedDemonology$pendingSecondaries.get(what);
             if (pending != null && pending > 0) {
-                long eligible = Math.min(amount, pending);
+                long eligible = Math.min(accepted, pending);
                 if (pending <= eligible) {
                     appliedDemonology$pendingSecondaries.remove(what);
                 } else {
