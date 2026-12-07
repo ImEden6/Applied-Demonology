@@ -46,7 +46,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         boolean scaleWithOccultism = !AppliedDemonologyConfig.SERVER_SPEC.isLoaded()
                 || AppliedDemonologyConfig.SERVER.scaleThreadsWithOccultism.get();
         int maxThreads = AppliedDemonologyConfig.SERVER_SPEC.isLoaded()
-                ? AppliedDemonologyConfig.SERVER.maxThreadsPerUnit.get()
+                ? Math.min(16, AppliedDemonologyConfig.SERVER.maxThreadsPerUnit.get())
                 : 16;
         if (!scaleWithOccultism) {
             return Math.min(maxThreads, baseThreads);
@@ -137,30 +137,26 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
 
     @Override
     public void bindSpirit(CompoundTag tag, SpiritTier tier) {
+        int before = getAcceleratorThreads();
         this.spirit.bind(tag, tier, this.level != null ? this.level.registryAccess() : null);
+        adjustClusterThreads(getAcceleratorThreads() - before);
         this.refundsThisJob = 0;
         setChanged();
         saveChanges();
         updateBlockState();
         markForUpdate();
-        if (this.level != null) {
-            breakCluster();
-            updateMultiBlock(this.worldPosition);
-        }
     }
 
     @Override
     public void unbindSpirit() {
+        int before = getAcceleratorThreads();
         this.spirit.unbind();
+        adjustClusterThreads(getAcceleratorThreads() - before);
         this.refundsThisJob = 0;
         setChanged();
         saveChanges();
         updateBlockState();
         markForUpdate();
-        if (this.level != null) {
-            breakCluster();
-            updateMultiBlock(this.worldPosition);
-        }
     }
 
     @Override
@@ -169,9 +165,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
     }
 
     public void triggerEscape(Level level, BlockPos pos) {
-        if ((Object) getCluster() instanceof MixinCraftingCPUCluster cluster) {
-            cluster.appliedDemonology$setAccelerator(Math.max(0, cluster.appliedDemonology$getAccelerator() - getAcceleratorThreads()));
-        }
+        adjustClusterThreads(-getAcceleratorThreads());
         this.spirit.triggerBreach(level, pos);
         this.refundsThisJob = 0;
         setChanged();
@@ -186,16 +180,19 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
             return false;
         }
         boolean recalled = this.spirit.repairBreach(level, pos);
+        adjustClusterThreads(getAcceleratorThreads());
         this.refundsThisJob = 0;
         setChanged();
         saveChanges();
         updateBlockState();
         markForUpdate();
-        if (this.level != null) {
-            breakCluster();
-            updateMultiBlock(this.worldPosition);
-        }
         return recalled;
+    }
+
+    private void adjustClusterThreads(int delta) {
+        if (delta != 0 && (Object) getCluster() instanceof MixinCraftingCPUCluster cluster) {
+            cluster.appliedDemonology$setAccelerator(Math.max(0, cluster.appliedDemonology$getAccelerator() + delta));
+        }
     }
 
     public void serverTick(Level level, BlockPos pos, BlockState state) {
