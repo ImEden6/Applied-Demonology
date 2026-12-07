@@ -619,8 +619,8 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         }
         this.activeBowlPositions.clear();
 
-        if (!this.castingItem.isEmpty()) {
-            tryReturnItem(this.castingItem, actionSource);
+        if (!this.castingItem.isEmpty() && !tryReturnItem(this.castingItem, actionSource)) {
+            this.pendingOutput = this.castingItem;
         }
 
         this.casting = false;
