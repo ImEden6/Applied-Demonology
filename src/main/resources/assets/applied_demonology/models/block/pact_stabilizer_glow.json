@@ -1,7 +1,7 @@
 {
   "render_type": "minecraft:cutout",
   "textures": {
-    "tex": "applied_demonology:block/containment_unit_glow"
+    "tex": "applied_demonology:block/pact_stabilizer_glow"
   },
   "elements": [
     {
@@ -17,9 +17,7 @@
         "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#tex" },
         "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#tex" },
         "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#tex" },
-        "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#tex" },
-        "up": { "uv": [ 0, 0, 16, 16 ], "texture": "#tex" },
-        "down": { "uv": [ 0, 0, 16, 16 ], "texture": "#tex" }
+        "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#tex" }
       }
     }
   ]

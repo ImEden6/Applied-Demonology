@@ -2,21 +2,23 @@
   "parent": "minecraft:block/block",
   "loader": "neoforge:composite",
   "textures": {
-    "particle": "applied_demonology:block/containment_unit"
+    "particle": "applied_demonology:block/pact_stabilizer_side"
   },
   "children": {
     "base": {
-      "parent": "minecraft:block/cube_all",
+      "parent": "minecraft:block/cube_bottom_top",
       "textures": {
-        "all": "applied_demonology:block/containment_unit"
+        "bottom": "applied_demonology:block/pact_stabilizer_bottom",
+        "side": "applied_demonology:block/pact_stabilizer_side",
+        "top": "applied_demonology:block/pact_stabilizer_top"
       }
     },
-    "runes": {
-      "parent": "applied_demonology:block/containment_crafting_unit_runes"
+    "glow": {
+      "parent": "applied_demonology:block/pact_stabilizer_glow"
     }
   },
   "item_render_order": [
     "base",
-    "runes"
+    "glow"
   ]
 }

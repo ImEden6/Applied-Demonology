@@ -1,6 +1,9 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "all": "applied_demonology:block/containment_unit"
+    "bottom": "applied_demonology:block/pact_stabilizer_bottom",
+    "side": "applied_demonology:block/pact_stabilizer_side",
+    "top": "applied_demonology:block/pact_stabilizer_top",
+    "particle": "applied_demonology:block/pact_stabilizer_side"
   }
 }
