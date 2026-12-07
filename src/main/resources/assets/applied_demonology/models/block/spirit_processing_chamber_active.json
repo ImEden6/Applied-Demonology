@@ -1,3 +1,19 @@
 {
-  "parent": "applied_demonology:block/containment_crafting_unit_active"
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "applied_demonology:block/spirit_processing_chamber_side"
+  },
+  "children": {
+    "base": {
+      "parent": "applied_demonology:block/spirit_processing_chamber"
+    },
+    "glow": {
+      "parent": "applied_demonology:block/spirit_processing_chamber_glow"
+    }
+  },
+  "item_render_order": [
+    "base",
+    "glow"
+  ]
 }

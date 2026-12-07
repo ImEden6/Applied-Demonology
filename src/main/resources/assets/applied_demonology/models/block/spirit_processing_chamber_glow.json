@@ -1,0 +1,26 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "side": "applied_demonology:block/spirit_processing_chamber_side_glow",
+    "top": "applied_demonology:block/spirit_processing_chamber_top_glow"
+  },
+  "elements": [
+    {
+      "from": [ -0.02, -0.02, -0.02 ],
+      "to": [ 16.02, 16.02, 16.02 ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#side" },
+        "up": { "uv": [ 0, 0, 16, 16 ], "texture": "#top" }
+      }
+    }
+  ]
+}

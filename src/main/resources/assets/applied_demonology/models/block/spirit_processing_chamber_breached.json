@@ -1,3 +1,8 @@
 {
-  "parent": "applied_demonology:block/containment_crafting_unit_breached"
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "bottom": "applied_demonology:block/spirit_processing_chamber_bottom",
+    "side": "applied_demonology:block/spirit_processing_chamber_side_breached",
+    "top": "applied_demonology:block/spirit_processing_chamber_top"
+  }
 }
