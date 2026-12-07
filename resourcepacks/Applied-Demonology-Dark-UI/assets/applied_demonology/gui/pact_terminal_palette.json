@@ -1,0 +1,19 @@
+{
+  "title": "#F4F0FA",
+  "titleShadow": true,
+  "primary": "#ECE8F4",
+  "muted": "#B2ABC2",
+  "header": "#E2CC95",
+  "casting": "#D2A8FF",
+  "error": "#FF5555",
+  "warning": "#FFAA00",
+  "tierNone": "#9A93AB",
+  "tierFoliot": "#F5A623",
+  "tierDjinni": "#38E8D8",
+  "tierAfrit": "#FF5C3D",
+  "tierMarid": "#C27EFF",
+  "bandCalm": "#55FF55",
+  "bandStrained": "#FFAA00",
+  "bandCritical": "#FF5232",
+  "bandBreach": "#FF3333"
+}

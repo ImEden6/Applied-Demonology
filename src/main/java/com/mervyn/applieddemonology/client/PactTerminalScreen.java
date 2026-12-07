@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mervyn.applieddemonology.AppliedDemonology;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
 import com.mervyn.applieddemonology.crafting.StrainBand;
@@ -11,6 +13,7 @@ import com.mervyn.applieddemonology.menu.PactNetworkSnapshot;
 import com.mervyn.applieddemonology.menu.PactTerminalMenu;
 import com.mervyn.applieddemonology.registry.ModItems;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.GlobalPos;
@@ -23,6 +26,8 @@ import net.minecraft.world.item.ItemStack;
 public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu> {
     private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(
             AppliedDemonology.MODID, "textures/gui/pact_terminal.png");
+    private static final ResourceLocation PALETTE_ID = ResourceLocation.fromNamespaceAndPath(
+            AppliedDemonology.MODID, "gui/pact_terminal_palette.json");
     private static final int TEX_W = 256;
     private static final int TEX_H = 256;
 
@@ -39,9 +44,23 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
     private static final int THUMB_H = 15;
     private static final int THUMB_TRAVEL = TRACK_H - THUMB_H;
 
-    private static final int TEXT_PARCHMENT = 0xFFF0ECE1;
-    private static final int TEXT_MUTED = 0xFF9E95B0;
-    private static final int TEXT_HEADER = 0xFFE2CC95;
+    private int textTitle = 0xFF2A2438;
+    private boolean titleShadow = false;
+    private int textPrimary = 0xFF1E1929;
+    private int textMuted = 0xFF3B354D;
+    private int textHeader = 0xFFF2DDA6;
+    private int textCasting = 0xFF4F2285;
+    private int textError = 0xFF9E1018;
+    private int textWarning = 0xFF8C5200;
+    private int tierNone = 0xFF474357;
+    private int tierFoliot = 0xFF7A4800;
+    private int tierDjinni = 0xFF0A5C56;
+    private int tierAfrit = 0xFFA8220C;
+    private int tierMarid = 0xFF531D8C;
+    private int bandCalm = 0xFF176B24;
+    private int bandStrained = 0xFF8C5200;
+    private int bandCritical = 0xFFA82010;
+    private int bandBreach = 0xFF9E1018;
 
     private final ItemStack unitIcon = new ItemStack(ModItems.CONTAINMENT_CRAFTING_UNIT.get());
     private final ItemStack chamberIcon = new ItemStack(ModItems.SPIRIT_PROCESSING_CHAMBER.get());
@@ -64,6 +83,51 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         super(menu, playerInventory, title);
         this.imageWidth = 238;
         this.imageHeight = 198;
+        loadPalette();
+    }
+
+    private void loadPalette() {
+        var rm = Minecraft.getInstance().getResourceManager();
+        rm.getResource(PALETTE_ID).ifPresent(res -> {
+            try (var reader = res.openAsReader()) {
+                JsonObject obj = JsonParser.parseReader(reader).getAsJsonObject();
+                this.textTitle = readColor(obj, "title", this.textTitle);
+                if (obj.has("titleShadow")) {
+                    this.titleShadow = obj.get("titleShadow").getAsBoolean();
+                }
+                this.textPrimary = readColor(obj, "primary", this.textPrimary);
+                this.textMuted = readColor(obj, "muted", this.textMuted);
+                this.textHeader = readColor(obj, "header", this.textHeader);
+                this.textCasting = readColor(obj, "casting", this.textCasting);
+                this.textError = readColor(obj, "error", this.textError);
+                this.textWarning = readColor(obj, "warning", this.textWarning);
+                this.tierNone = readColor(obj, "tierNone", this.tierNone);
+                this.tierFoliot = readColor(obj, "tierFoliot", this.tierFoliot);
+                this.tierDjinni = readColor(obj, "tierDjinni", this.tierDjinni);
+                this.tierAfrit = readColor(obj, "tierAfrit", this.tierAfrit);
+                this.tierMarid = readColor(obj, "tierMarid", this.tierMarid);
+                this.bandCalm = readColor(obj, "bandCalm", this.bandCalm);
+                this.bandStrained = readColor(obj, "bandStrained", this.bandStrained);
+                this.bandCritical = readColor(obj, "bandCritical", this.bandCritical);
+                this.bandBreach = readColor(obj, "bandBreach", this.bandBreach);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private static int readColor(JsonObject obj, String key, int fallback) {
+        if (!obj.has(key)) {
+            return fallback;
+        }
+        String raw = obj.get(key).getAsString().trim();
+        if (raw.startsWith("#")) {
+            raw = raw.substring(1);
+        }
+        try {
+            return 0xFF000000 | Integer.parseUnsignedInt(raw, 16);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     @Override
@@ -76,7 +140,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         int y = this.topPos;
 
         gfx.blit(TEXTURE, x, y, 0, 0, this.imageWidth, this.imageHeight, TEX_W, TEX_H);
-        gfx.drawString(this.font, this.title, x + 8, y + 6, TEXT_PARCHMENT, true);
+        gfx.drawString(this.font, this.title, x + 8, y + 6, this.textTitle, this.titleShadow);
 
         int viewX = x + VIEW_OFF_X;
         int viewY = y + VIEW_OFF_Y;
@@ -97,7 +161,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
             int lineY = viewY + (VIEW_H - totalH) / 2;
             for (var line : lines) {
                 int lw = this.font.width(line);
-                gfx.drawString(this.font, line, viewX + (VIEW_W - lw) / 2, lineY, TEXT_MUTED, false);
+                gfx.drawString(this.font, line, viewX + (VIEW_W - lw) / 2, lineY, this.textMuted, false);
                 lineY += this.font.lineHeight;
             }
         } else {
@@ -142,7 +206,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
 
     private int drawHeaderRow(GuiGraphics gfx, int x, int y, Component title) {
         gfx.blit(TEXTURE, x, y, 0, 200, VIEW_W, 13, TEX_W, TEX_H);
-        gfx.drawString(this.font, title, x + 6, y + 3, TEXT_HEADER, true);
+        gfx.drawString(this.font, title, x + 6, y + 3, this.textHeader, true);
         return y + 14;
     }
 
@@ -178,7 +242,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         int rightPad = hovered ? 14 : 4;
 
         String clippedTitle = clip(label, VIEW_W - 28 - rightW - (hovered ? 10 : 0));
-        gfx.drawString(this.font, clippedTitle, x + 24, y + 4, TEXT_PARCHMENT, false);
+        gfx.drawString(this.font, clippedTitle, x + 24, y + 4, this.textPrimary, false);
         gfx.drawString(this.font, right, x + VIEW_W - rightW - rightPad, y + 4, bandColor(band), false);
 
         drawGauge(gfx, x + 24, y + 15, 174, breached ? 1.0f : maxStrain, band);
@@ -188,7 +252,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
             var u = cpu.units().get(i);
             int cx = x + 24 + (i % 2) * 88;
             int cy = y + 23 + (i / 2) * 12;
-            int col = u.breached() ? 0xFFFF4444 : (u.tier() == SpiritTier.NONE ? 0xFF888888 : (0xFF000000 | u.tier().getColor()));
+            int col = tierInk(u.tier(), u.breached());
 
             drawPip(gfx, cx, cy + 2, u.tier(), u.breached());
             String txt;
@@ -223,7 +287,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
 
         drawSlotWithItem(gfx, x + 3, y + 4, this.chamberIcon);
 
-        int tierCol = ch.breached() ? 0xFFFF4444 : (ch.tier() == SpiritTier.NONE ? 0xFF888888 : (0xFF000000 | ch.tier().getColor()));
+        int tierCol = tierInk(ch.tier(), ch.breached());
         String name;
         if (ch.breached()) {
             name = Component.translatable("monitor.applied_demonology.breach").getString();
@@ -246,7 +310,7 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         int statusW = this.font.width(status);
         int rightPad = hovered ? 14 : 4;
         gfx.drawString(this.font, clip(name, VIEW_W - 28 - statusW - rightPad), x + 24, y + 4, tierCol, false);
-        gfx.drawString(this.font, status, x + VIEW_W - statusW - rightPad, y + 4, TEXT_MUTED, false);
+        gfx.drawString(this.font, status, x + VIEW_W - statusW - rightPad, y + 4, this.textMuted, false);
 
         StrainBand band = StrainBand.from(ch.strain(), ch.breached());
         String pct = ch.breached()
@@ -284,17 +348,17 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         int rightPad = hovered ? 14 : 4;
 
         gfx.drawString(this.font, clip("[" + speed + "] " + pentacle, VIEW_W - 28 - bowlsW - rightPad), x + 24, y + 4,
-                rit.pentacle().isEmpty() ? 0xFFFFAA00 : TEXT_PARCHMENT, false);
-        gfx.drawString(this.font, bowls, x + VIEW_W - bowlsW - rightPad, y + 4, TEXT_MUTED, false);
+                rit.pentacle().isEmpty() ? this.textWarning : this.textPrimary, false);
+        gfx.drawString(this.font, bowls, x + VIEW_W - bowlsW - rightPad, y + 4, this.textMuted, false);
 
         String line2;
-        int line2Col = TEXT_MUTED;
+        int line2Col = this.textMuted;
         if (rit.casting()) {
             line2 = Component.translatable("jade.applied_demonology.casting_progress", rit.castingName(), rit.progress()).getString();
-            line2Col = 0xFFD2A8FF;
+            line2Col = this.textCasting;
         } else if (!rit.rejectReason().isEmpty()) {
             line2 = Component.translatable("jade.applied_demonology." + rit.rejectReason()).getString();
-            line2Col = 0xFFFF5555;
+            line2Col = this.textError;
         } else {
             line2 = Component.translatable("jade.applied_demonology.idle").getString();
         }
@@ -483,12 +547,25 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
         return true;
     }
 
-    private static int bandColor(StrainBand band) {
+    private int tierInk(SpiritTier tier, boolean breached) {
+        if (breached) {
+            return this.bandBreach;
+        }
+        return switch (tier) {
+            case FOLIOT -> this.tierFoliot;
+            case DJINNI -> this.tierDjinni;
+            case AFRIT -> this.tierAfrit;
+            case MARID -> this.tierMarid;
+            case NONE -> this.tierNone;
+        };
+    }
+
+    private int bandColor(StrainBand band) {
         return switch (band) {
-            case CALM -> 0xFF55FF55;
-            case STRAINED -> 0xFFFFAA00;
-            case CRITICAL -> 0xFFFF4526;
-            case BREACH -> 0xFFFF2222;
+            case CALM -> this.bandCalm;
+            case STRAINED -> this.bandStrained;
+            case CRITICAL -> this.bandCritical;
+            case BREACH -> this.bandBreach;
         };
     }
 }
