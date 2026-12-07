@@ -547,7 +547,8 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
             data.put("activeInput", this.activeInput.save(registries));
         }
         if (!this.activeOutput.isEmpty()) {
-            data.put("activeOutput", this.activeOutput.save(registries));
+            data.put("activeOutput", this.activeOutput.copyWithCount(1).save(registries));
+            data.putInt("activeOutputCount", this.activeOutput.getCount());
         }
         data.putInt("activeProcessTicks", this.activeProcessTicks);
         data.putInt("activeTotalTicks", this.activeTotalTicks);
@@ -570,6 +571,9 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
         this.spirit.loadTag(data, registries);
         this.activeInput = ItemStack.parseOptional(registries, data.getCompound("activeInput"));
         this.activeOutput = ItemStack.parseOptional(registries, data.getCompound("activeOutput"));
+        if (!this.activeOutput.isEmpty() && data.contains("activeOutputCount")) {
+            this.activeOutput.setCount(data.getInt("activeOutputCount"));
+        }
         this.activeProcessTicks = data.getInt("activeProcessTicks");
         this.activeTotalTicks = data.getInt("activeTotalTicks");
         this.activeRecipeKind = data.getString("activeRecipeKind");
