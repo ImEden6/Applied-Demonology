@@ -63,6 +63,7 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
     private float displayStrain = 0.0f;
     private boolean displayBreached = false;
     private int displayUnitCount = 0;
+    private boolean displayMixedTiers = false;
 
     public PactMonitorPart(IPartItem<?> partItem) {
         super(partItem, false);
@@ -105,6 +106,10 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
 
     public int getDisplayUnitCount() {
         return displayUnitCount;
+    }
+
+    public boolean isDisplayMixedTiers() {
+        return displayMixedTiers;
     }
 
     public StrainBand getDisplayBand() {
@@ -157,6 +162,7 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
         int prevStrainStep = Math.round(this.displayStrain * 100);
         boolean prevBreached = this.displayBreached;
         int prevCount = this.displayUnitCount;
+        boolean prevMixed = this.displayMixedTiers;
 
         this.hasTarget = false;
         this.displayTier = SpiritTier.NONE;
@@ -164,6 +170,7 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
         this.displayStrain = 0.0f;
         this.displayBreached = false;
         this.displayUnitCount = 0;
+        this.displayMixedTiers = false;
 
         Level level = getLevel();
         if (this.linkedPos != null && level instanceof ServerLevel serverLevel) {
@@ -185,7 +192,8 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
                 || !prevName.equals(this.displayName)
                 || prevStrainStep != Math.round(this.displayStrain * 100)
                 || prevBreached != this.displayBreached
-                || prevCount != this.displayUnitCount;
+                || prevCount != this.displayUnitCount
+                || prevMixed != this.displayMixedTiers;
     }
 
     private void readFromMachine(IBoundSpiritMachine machine) {
@@ -200,6 +208,8 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
     private void readFromCluster(CraftingCPUCluster cluster) {
         this.hasTarget = true;
         SpiritTier bestTier = SpiritTier.NONE;
+        SpiritTier firstTier = null;
+        boolean mixed = false;
         String singleName = "";
         float maxStrain = 0.0f;
         boolean anyBreached = false;
@@ -214,8 +224,14 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
                 }
                 if (cbe.hasBoundSpirit()) {
                     boundCount++;
-                    if (cbe.getBoundTier().ordinal() > bestTier.ordinal()) {
-                        bestTier = cbe.getBoundTier();
+                    SpiritTier t = cbe.getBoundTier();
+                    if (firstTier == null) {
+                        firstTier = t;
+                    } else if (t != firstTier) {
+                        mixed = true;
+                    }
+                    if (t.ordinal() > bestTier.ordinal()) {
+                        bestTier = t;
                     }
                     if (cbe.getStrainFraction() > maxStrain) {
                         maxStrain = cbe.getStrainFraction();
@@ -234,6 +250,7 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
         this.displayStrain = maxStrain;
         this.displayBreached = anyBreached;
         this.displayUnitCount = boundCount;
+        this.displayMixedTiers = mixed;
     }
 
     @Override
@@ -287,6 +304,7 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
         data.writeFloat(this.displayStrain);
         data.writeBoolean(this.displayBreached);
         data.writeVarInt(this.displayUnitCount);
+        data.writeBoolean(this.displayMixedTiers);
     }
 
     @Override
@@ -298,6 +316,7 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
         this.displayStrain = data.readFloat();
         this.displayBreached = data.readBoolean();
         this.displayUnitCount = data.readVarInt();
+        this.displayMixedTiers = data.readBoolean();
         return changed;
     }
 }

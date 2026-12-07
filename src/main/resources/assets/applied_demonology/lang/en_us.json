@@ -44,6 +44,7 @@
   "monitor.applied_demonology.unlinked": "Unlinked",
   "monitor.applied_demonology.empty": "Empty",
   "monitor.applied_demonology.breach": "BREACH",
+  "monitor.applied_demonology.mixed_spirits": "%s Spirits",
   "jade.applied_demonology.spirit": "Spirit: %s",
   "jade.applied_demonology.spirit_named": "Spirit: %s (%s)",
   "jade.applied_demonology.no_spirit": "No spirit bound",

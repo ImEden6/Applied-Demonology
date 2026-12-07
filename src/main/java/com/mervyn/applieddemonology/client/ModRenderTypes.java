@@ -1,5 +1,6 @@
 package com.mervyn.applieddemonology.client;
 
+import java.util.OptionalDouble;
 import java.util.function.Function;
 
 import com.mervyn.applieddemonology.AppliedDemonology;
@@ -87,6 +88,24 @@ public final class ModRenderTypes extends RenderType {
                     .createCompositeState(false)
     );
 
+    private static final RenderType XRAY_LINES = create(
+            AppliedDemonology.MODID + ":xray_lines",
+            DefaultVertexFormat.POSITION_COLOR_NORMAL,
+            VertexFormat.Mode.LINES,
+            256,
+            false,
+            false,
+            CompositeState.builder()
+                    .setShaderState(RENDERTYPE_LINES_SHADER)
+                    .setLineState(new LineStateShard(OptionalDouble.of(3.0)))
+                    .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                    .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                    .setWriteMaskState(COLOR_WRITE)
+                    .setCullState(NO_CULL)
+                    .setDepthTestState(NO_DEPTH_TEST)
+                    .createCompositeState(false)
+    );
+
     private ModRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int bufferSize,
             boolean affectsCrumbling, boolean sortOnUpload, Runnable setupState, Runnable clearState) {
         super(name, format, mode, bufferSize, affectsCrumbling, sortOnUpload, setupState, clearState);
@@ -112,6 +131,10 @@ public final class ModRenderTypes extends RenderType {
 
     public static RenderType siphonBeam() {
         return SIPHON_BEAM;
+    }
+
+    public static RenderType xrayLines() {
+        return XRAY_LINES;
     }
 
     public static void emitGlowVertex(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z,

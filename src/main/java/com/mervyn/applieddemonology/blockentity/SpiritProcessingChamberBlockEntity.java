@@ -561,7 +561,8 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
     private void syncStrainFraction() {
         float maxStrain = (float) (double) AppliedDemonologyConfig.SERVER.maxBindingStrain.get();
         float fraction = maxStrain > 0.0f ? Math.min(1.0f, this.bindingStrain / maxStrain) : 0.0f;
-        if (!this.breached && (int) (fraction * 20) != (int) (this.strainFraction * 20)) {
+        if (!this.breached && (Math.round(fraction * 100) != Math.round(this.strainFraction * 100)
+                || (fraction == 0.0f && this.strainFraction != 0.0f))) {
             this.strainFraction = fraction;
             markForUpdate();
         }

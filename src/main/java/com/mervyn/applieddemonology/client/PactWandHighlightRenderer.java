@@ -78,12 +78,12 @@ public final class PactWandHighlightRenderer {
         PoseStack poseStack = event.getPoseStack();
         Vec3 cam = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
 
         poseStack.pushPose();
         poseStack.translate(-cam.x, -cam.y, -cam.z);
 
         if (linkedProvider != null) {
+            VertexConsumer lines = buffers.getBuffer(RenderType.lines());
             for (BlockPos bowlPos : linkedProvider.getLogic().getCachedSecondaryBowlPositions()) {
                 LevelRenderer.renderLineBox(
                         poseStack, lines,
@@ -92,19 +92,21 @@ public final class PactWandHighlightRenderer {
                         0.62f, 0.30f, 0.87f, 0.9f
                 );
             }
+            buffers.endBatch(RenderType.lines());
         }
 
         if (hasPing && pingTarget != null) {
+            VertexConsumer xray = buffers.getBuffer(ModRenderTypes.xrayLines());
             BlockPos p = pingTarget.pos();
             LevelRenderer.renderLineBox(
-                    poseStack, lines,
+                    poseStack, xray,
                     p.getX() - 0.02, p.getY() - 0.02, p.getZ() - 0.02,
                     p.getX() + 1.02, p.getY() + 1.02, p.getZ() + 1.02,
                     0.89f, 0.73f, 0.39f, 1.0f
             );
+            buffers.endBatch(ModRenderTypes.xrayLines());
         }
 
         poseStack.popPose();
-        buffers.endBatch(RenderType.lines());
     }
 }
