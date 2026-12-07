@@ -12,6 +12,8 @@ version="${mod_version}"
 
 displayName="${mod_name}"
 
+logoFile="logo.png"
+
 authors="Mervyn"
 
 description='''
