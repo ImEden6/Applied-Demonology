@@ -169,6 +169,27 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         this.activeBowlPositions.addAll(positions);
     }
 
+    @Override
+    public void addDrops(List<ItemStack> drops) {
+        super.addDrops(drops);
+        if (!this.castingItem.isEmpty()) {
+            drops.add(this.castingItem);
+        }
+        if (!this.pendingOutput.isEmpty()) {
+            drops.add(this.pendingOutput);
+        }
+    }
+
+    @Override
+    public void clearContent() {
+        super.clearContent();
+        this.casting = false;
+        this.activeRecipeId = null;
+        this.castingItem = ItemStack.EMPTY;
+        this.pendingOutput = ItemStack.EMPTY;
+        this.activeBowlPositions.clear();
+    }
+
     public void scanEnvironment() {
         BlockEntity hostBe = host.getBlockEntity();
         Level level = hostBe.getLevel();
