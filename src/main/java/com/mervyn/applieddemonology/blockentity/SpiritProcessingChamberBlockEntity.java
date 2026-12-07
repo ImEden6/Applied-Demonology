@@ -169,6 +169,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
     @Override
     public void ventStrain(float amount) {
         if (this.spirit.ventStrain(amount)) {
+            setChanged();
             markForUpdate();
         }
     }
@@ -378,7 +379,7 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
                     }
 
                     if (this.activeProcessTicks >= this.activeTotalTicks) {
-                        enqueueOutputs(this.activeOutput);
+                        splitStacks(this.activeOutput, this.pendingOutputs);
                         this.activeInput = ItemStack.EMPTY;
                         this.activeOutput = ItemStack.EMPTY;
                         this.activeProcessTicks = 0;
@@ -405,19 +406,20 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
         }
 
         if (this.spirit.syncStrainFraction()) {
+            setChanged();
             markForUpdate();
         }
         updateBlockState();
     }
 
-    private void enqueueOutputs(ItemStack stack) {
+    private static void splitStacks(ItemStack stack, List<ItemStack> into) {
         int remaining = stack.getCount();
         int maxStack = Math.max(1, stack.getMaxStackSize());
         while (remaining > 0) {
             int batch = Math.min(remaining, maxStack);
             ItemStack split = stack.copy();
             split.setCount(batch);
-            this.pendingOutputs.add(split);
+            into.add(split);
             remaining -= batch;
         }
     }
@@ -490,6 +492,29 @@ public class SpiritProcessingChamberBlockEntity extends AENetworkedBlockEntity i
                 }
             }
         }
+    }
+
+    @Override
+    public boolean canExtractSpirit() {
+        return !isProcessing() && this.pendingOutputs.isEmpty();
+    }
+
+    @Override
+    public void addAdditionalDrops(Level level, BlockPos pos, List<ItemStack> drops) {
+        super.addAdditionalDrops(level, pos, drops);
+        splitStacks(this.activeOutput, drops);
+        drops.addAll(this.pendingOutputs);
+    }
+
+    @Override
+    public void clearContent() {
+        super.clearContent();
+        this.activeInput = ItemStack.EMPTY;
+        this.activeOutput = ItemStack.EMPTY;
+        this.activeProcessTicks = 0;
+        this.activeTotalTicks = 0;
+        this.activeRecipeKind = "";
+        this.pendingOutputs.clear();
     }
 
     @Override

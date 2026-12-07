@@ -40,6 +40,10 @@ public interface IBoundSpiritMachine {
 
     boolean repairBreach(Level level, BlockPos pos);
 
+    default boolean canExtractSpirit() {
+        return true;
+    }
+
     default boolean hasRecalledSpiritCandidate() {
         return false;
     }
