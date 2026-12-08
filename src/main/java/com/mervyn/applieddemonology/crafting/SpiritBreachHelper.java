@@ -32,7 +32,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -205,45 +204,63 @@ public final class SpiritBreachHelper {
         if (!(level.getBlockEntity(pos) instanceof IBoundSpiritMachine machine) || !(heldItem.getItem() instanceof SoulGemItem)) {
             return null;
         }
-        if (level.isClientSide) {
+        boolean client = level.isClientSide;
+        boolean bound = client ? machine.getBoundTier() != SpiritTier.NONE : machine.hasBoundSpirit();
+        if (heldItem.has(DataComponents.ENTITY_DATA)) {
+            if (machine.isBreached()) {
+                if (!client) {
+                    player.displayClientMessage(Component.translatable("message.applied_demonology.must_repair_first"), true);
+                }
+                return ItemInteractionResult.sidedSuccess(client);
+            }
+            if (bound) {
+                return null;
+            }
+            CustomData customData = heldItem.get(DataComponents.ENTITY_DATA);
+            if (customData == null) {
+                return null;
+            }
+            CompoundTag tag = customData.copyTag();
+            SpiritTier tier = SpiritTier.fromEntityType(EntityUtil.entityTypeFromNbt(tag));
+            if (tier == SpiritTier.NONE) {
+                return null;
+            }
+            if (client) {
+                return ItemInteractionResult.sidedSuccess(true);
+            }
+            machine.bindSpirit(tag, tier);
+            if (tier == SpiritTier.MARID) {
+                awardAdvancement(player, "marid_bound", "bound_marid");
+            }
+            heldItem.remove(DataComponents.ENTITY_DATA);
+            player.setItemInHand(hand, heldItem);
+            Component tierLabel = Component.translatable("spirit_tier.applied_demonology." + tier.getSerializedName());
+            String spiritName = machine.getBoundSpiritName();
+            Component msg = spiritName.isEmpty()
+                    ? Component.translatable("message.applied_demonology.spirit_bound", tierLabel)
+                    : Component.translatable("message.applied_demonology.spirit_bound_named", spiritName, tierLabel);
+            player.displayClientMessage(msg, true);
+            return ItemInteractionResult.sidedSuccess(false);
+        }
+        if (!bound || machine.isBreached()) {
+            return null;
+        }
+        if (!machine.canExtractSpirit()) {
+            if (!client) {
+                player.displayClientMessage(Component.translatable("message.applied_demonology.machine_busy"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(client);
+        }
+        if (client) {
             return ItemInteractionResult.sidedSuccess(true);
         }
-        if (heldItem.has(DataComponents.ENTITY_DATA)) {
-            if (!machine.hasBoundSpirit() && !machine.isBreached()) {
-                CustomData customData = heldItem.get(DataComponents.ENTITY_DATA);
-                if (customData != null) {
-                    CompoundTag tag = customData.copyTag();
-                    EntityType<?> type = EntityUtil.entityTypeFromNbt(tag);
-                    SpiritTier tier = SpiritTier.fromEntityType(type);
-                    if (tier != SpiritTier.NONE) {
-                        machine.bindSpirit(tag, tier);
-                        if (tier == SpiritTier.MARID) {
-                            awardAdvancement(player, "marid_bound", "bound_marid");
-                        }
-                        heldItem.remove(DataComponents.ENTITY_DATA);
-                        player.setItemInHand(hand, heldItem);
-                        Component tierLabel = Component.translatable("spirit_tier.applied_demonology." + tier.getSerializedName());
-                        String spiritName = machine.getBoundSpiritName();
-                        Component msg = spiritName.isEmpty()
-                                ? Component.translatable("message.applied_demonology.spirit_bound", tierLabel)
-                                : Component.translatable("message.applied_demonology.spirit_bound_named", spiritName, tierLabel);
-                        player.displayClientMessage(msg, true);
-                        return ItemInteractionResult.sidedSuccess(false);
-                    }
-                }
-            } else if (machine.isBreached()) {
-                player.displayClientMessage(Component.translatable("message.applied_demonology.must_repair_first"), true);
-                return ItemInteractionResult.sidedSuccess(false);
-            }
-        } else if (machine.hasBoundSpirit() && !machine.isBreached()) {
-            CompoundTag tag = machine.getBoundSpiritTag();
-            if (tag != null) {
-                heldItem.set(DataComponents.ENTITY_DATA, CustomData.of(tag));
-                machine.unbindSpirit();
-                player.setItemInHand(hand, heldItem);
-                player.displayClientMessage(Component.translatable("message.applied_demonology.spirit_extracted"), true);
-                return ItemInteractionResult.sidedSuccess(false);
-            }
+        CompoundTag tag = machine.getBoundSpiritTag();
+        if (tag != null) {
+            heldItem.set(DataComponents.ENTITY_DATA, CustomData.of(tag));
+            machine.unbindSpirit();
+            player.setItemInHand(hand, heldItem);
+            player.displayClientMessage(Component.translatable("message.applied_demonology.spirit_extracted"), true);
+            return ItemInteractionResult.sidedSuccess(false);
         }
         return null;
     }
