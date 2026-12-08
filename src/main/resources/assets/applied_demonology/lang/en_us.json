@@ -71,6 +71,7 @@
   "jade.applied_demonology.requires_item_use": "Rejected: ritual requires player item use",
   "jade.applied_demonology.not_enough_bowls": "Rejected: not enough empty Sacrificial Bowls",
   "jade.applied_demonology.pentacle_broken": "Ritual aborted: pentacle was disturbed",
+  "jade.applied_demonology.ritual_paused": "Ritual paused: fix the pentacle to resume",
   "jade.applied_demonology.output_full": "Waiting: ME return inventory is full",
   "jade.applied_demonology.processing": "Processing: %s (%s%%)",
   "config.jade.plugin_applied_demonology.containment_unit": "Spirit Containment Crafting Unit",

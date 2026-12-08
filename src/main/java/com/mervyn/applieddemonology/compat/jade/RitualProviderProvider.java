@@ -33,7 +33,7 @@ public enum RitualProviderProvider implements IBlockComponentProvider, IServerDa
         data.putInt("bowls", logic.getCachedSecondaryBowlPositions().size());
         data.putDouble("speed", be.getTier().getSpeedMultiplier());
 
-        if (logic.isCasting() && !logic.getCastingItem().isEmpty()) {
+        if (logic.isCasting() && !logic.isPaused() && !logic.getCastingItem().isEmpty()) {
             data.putString("status", "casting");
             data.putString("item", BuiltInRegistries.ITEM.getKey(logic.getCastingItem().getItem()).toString());
             data.putInt("progress", Math.round(logic.getProgress() * 100.0f));

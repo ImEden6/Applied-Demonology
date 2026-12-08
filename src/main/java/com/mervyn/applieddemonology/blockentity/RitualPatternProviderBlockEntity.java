@@ -98,7 +98,7 @@ public class RitualPatternProviderBlockEntity extends PatternProviderBlockEntity
     public void serverTick(Level level, BlockPos pos, BlockState state) {
         RitualPatternProviderLogic logic = getLogic();
         boolean changed = logic.serverTick(level, pos, this.actionSource);
-        boolean active = logic.isCasting();
+        boolean active = logic.isCasting() && !logic.isPaused();
         if (state.getValue(RitualPatternProviderBlock.RITUAL_ACTIVE) != active) {
             level.setBlock(pos, state.setValue(RitualPatternProviderBlock.RITUAL_ACTIVE, active), 3);
             changed = true;

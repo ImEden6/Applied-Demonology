@@ -353,12 +353,12 @@ public class PactTerminalScreen extends AbstractContainerScreen<PactTerminalMenu
 
         String line2;
         int line2Col = this.textMuted;
-        if (rit.casting()) {
-            line2 = Component.translatable("jade.applied_demonology.casting_progress", rit.castingName(), rit.progress()).getString();
-            line2Col = this.textCasting;
-        } else if (!rit.rejectReason().isEmpty()) {
+        if (!rit.rejectReason().isEmpty()) {
             line2 = Component.translatable("jade.applied_demonology." + rit.rejectReason()).getString();
             line2Col = this.textError;
+        } else if (rit.casting()) {
+            line2 = Component.translatable("jade.applied_demonology.casting_progress", rit.castingName(), rit.progress()).getString();
+            line2Col = this.textCasting;
         } else {
             line2 = Component.translatable("jade.applied_demonology.idle").getString();
         }

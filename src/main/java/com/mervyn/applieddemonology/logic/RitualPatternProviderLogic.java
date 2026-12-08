@@ -57,6 +57,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class RitualPatternProviderLogic extends PatternProviderLogic {
+    private static final String PAUSED = "ritual_paused";
+
     private final IManagedGridNode mainNode;
     private final PatternProviderLogicHost host;
 
@@ -121,6 +123,10 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
 
     public boolean isCasting() {
         return casting;
+    }
+
+    public boolean isPaused() {
+        return casting && PAUSED.equals(lastRejectReason);
     }
 
     public boolean hasPendingOutput() {
@@ -476,12 +482,21 @@ public class RitualPatternProviderLogic extends PatternProviderLogic {
         }
 
         RitualRecipe recipe = holder.value();
-        if (this.ritualElapsedTicks % 20 == 0) {
+        boolean paused = isPaused();
+        if (paused ? level.getGameTime() % 20 == 0 : this.ritualElapsedTicks % 20 == 0) {
             Multiblock pentacle = recipe.getPentacle();
-            if (pentacle == null || pentacle.validate(level, pos) == null) {
-                rollbackRitual(level, pos, actionSource, "pentacle_broken");
+            boolean intact = pentacle != null && pentacle.validate(level, pos) != null;
+            if (intact == paused) {
+                this.lastRejectReason = intact ? "" : PAUSED;
+                if (!intact) {
+                    playRejectEffects(level, pos);
+                }
+                this.host.saveChanges();
                 return true;
             }
+        }
+        if (paused) {
+            return false;
         }
 
         this.ritualElapsedTicks++;
