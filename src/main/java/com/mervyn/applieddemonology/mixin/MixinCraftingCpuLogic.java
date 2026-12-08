@@ -21,6 +21,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mervyn.applieddemonology.AppliedDemonologyConfig;
 import com.mervyn.applieddemonology.blockentity.ContainmentCraftingBlockEntity;
+import com.mervyn.applieddemonology.crafting.DupeGuard;
 import com.mervyn.applieddemonology.crafting.SpiritTier;
 
 import appeng.api.config.Actionable;
@@ -50,7 +51,7 @@ public abstract class MixinCraftingCpuLogic {
     private ExecutingCraftingJob job;
 
     @Unique
-    private final Map<AEKey, Long> appliedDemonology$pendingSecondaries = new HashMap<>();
+    private final Map<AEKey, Long> appliedDemonology$pendingBonus = new HashMap<>();
 
     @WrapOperation(
             method = "executeCrafting",
@@ -69,26 +70,26 @@ public abstract class MixinCraftingCpuLogic {
             if (craftingContainer != null) {
                 appliedDemonology$rollInputRefunds(craftingContainer);
             }
-            var outputs = details.getOutputs();
-            for (int i = 1; i < outputs.size(); i++) {
-                var secondary = outputs.get(i);
-                appliedDemonology$pendingSecondaries.merge(secondary.what(), secondary.amount(), Long::sum);
+            if (DupeGuard.allowsBonus(details, this.cluster.getLevel())) {
+                for (var output : details.getOutputs()) {
+                    appliedDemonology$pendingBonus.merge(output.what(), output.amount(), Long::sum);
+                }
             }
         }
         return success;
     }
 
     @Inject(method = "insert", at = @At("RETURN"))
-    private void appliedDemonology$handleBonusByproducts(AEKey what, long amount, Actionable type, CallbackInfoReturnable<Long> cir) {
+    private void appliedDemonology$handleBonusOutputs(AEKey what, long amount, Actionable type, CallbackInfoReturnable<Long> cir) {
         long accepted = cir.getReturnValueJ();
         if (type == Actionable.MODULATE && this.job != null && what != null && accepted > 0) {
-            Long pending = appliedDemonology$pendingSecondaries.get(what);
+            Long pending = appliedDemonology$pendingBonus.get(what);
             if (pending != null && pending > 0) {
                 long eligible = Math.min(accepted, pending);
                 if (pending <= eligible) {
-                    appliedDemonology$pendingSecondaries.remove(what);
+                    appliedDemonology$pendingBonus.remove(what);
                 } else {
-                    appliedDemonology$pendingSecondaries.put(what, pending - eligible);
+                    appliedDemonology$pendingBonus.put(what, pending - eligible);
                 }
                 appliedDemonology$rollBonusOutputs(what, eligible);
             }
@@ -97,9 +98,9 @@ public abstract class MixinCraftingCpuLogic {
 
     @Inject(method = "finishJob", at = @At("HEAD"))
     private void appliedDemonology$onFinishJob(boolean success, CallbackInfo ci) {
-        appliedDemonology$pendingSecondaries.clear();
+        appliedDemonology$pendingBonus.clear();
         for (ContainmentCraftingBlockEntity cbe : appliedDemonology$getContainmentUnits()) {
-            cbe.resetJobRefunds();
+            cbe.resetJobCounters();
         }
     }
 
@@ -153,15 +154,23 @@ public abstract class MixinCraftingCpuLogic {
             return;
         }
 
+        long remaining = AppliedDemonologyConfig.SERVER.maxBonusPerJob.get()
+                - units.stream().mapToInt(ContainmentCraftingBlockEntity::getBonusesThisJob).sum();
+        if (remaining <= 0) {
+            return;
+        }
+
         SpiritTier tier = appliedDemonology$getBestTier(units);
         RandomSource random = RandomSource.create();
         long totalBonus = 0;
-        for (long i = 0; i < amount; i++) {
+        for (long i = 0; i < amount && totalBonus < remaining; i++) {
             totalBonus += tier.calculateBonusOutputs(random);
         }
+        totalBonus = Math.min(totalBonus, remaining);
 
         if (totalBonus > 0) {
             this.inventory.insert(what, totalBonus, Actionable.MODULATE);
+            units.get(0).addBonuses((int) totalBonus);
         }
     }
 

@@ -27,6 +27,7 @@ public class AppliedDemonologyConfig {
         public final ModConfigSpec.DoubleValue strainPerTick;
         public final ModConfigSpec.DoubleValue strainDecayPerTick;
         public final ModConfigSpec.IntValue maxRefundsPerJob;
+        public final ModConfigSpec.IntValue maxBonusPerJob;
         public final ModConfigSpec.IntValue foliotThreads;
         public final ModConfigSpec.IntValue djinniThreads;
         public final ModConfigSpec.IntValue afritThreads;
@@ -71,6 +72,7 @@ public class AppliedDemonologyConfig {
             strainPerTick = builder.defineInRange("strainPerTick", 1.0, 0.0, 1000.0);
             strainDecayPerTick = builder.defineInRange("strainDecayPerTick", 0.5, 0.0, 1000.0);
             maxRefundsPerJob = builder.defineInRange("maxRefundsPerJob", 64, 0, Integer.MAX_VALUE);
+            maxBonusPerJob = builder.defineInRange("maxBonusPerJob", 64, 0, Integer.MAX_VALUE);
 
             foliotThreads = builder.defineInRange("foliotThreads", 2, 0, 16);
             djinniThreads = builder.defineInRange("djinniThreads", 4, 0, 16);

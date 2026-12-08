@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implements IBoundSpiritMachine {
     private final BoundSpiritState spirit = new BoundSpiritState();
     private int refundsThisJob = 0;
+    private int bonusesThisJob = 0;
 
     public ContainmentCraftingBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.CONTAINMENT_CRAFTING_UNIT.get(), pos, blockState);
@@ -127,8 +128,17 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         this.refundsThisJob += count;
     }
 
-    public void resetJobRefunds() {
+    public int getBonusesThisJob() {
+        return this.bonusesThisJob;
+    }
+
+    public void addBonuses(int count) {
+        this.bonusesThisJob += count;
+    }
+
+    public void resetJobCounters() {
         this.refundsThisJob = 0;
+        this.bonusesThisJob = 0;
     }
 
     @Override
@@ -141,7 +151,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         int before = getAcceleratorThreads();
         this.spirit.bind(tag, tier, this.level != null ? this.level.registryAccess() : null);
         adjustClusterThreads(getAcceleratorThreads() - before);
-        this.refundsThisJob = 0;
+        resetJobCounters();
         setChanged();
         saveChanges();
         updateBlockState();
@@ -153,7 +163,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         int before = getAcceleratorThreads();
         this.spirit.unbind();
         adjustClusterThreads(getAcceleratorThreads() - before);
-        this.refundsThisJob = 0;
+        resetJobCounters();
         setChanged();
         saveChanges();
         updateBlockState();
@@ -168,7 +178,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
     public void triggerEscape(Level level, BlockPos pos) {
         adjustClusterThreads(-getAcceleratorThreads());
         this.spirit.triggerBreach(level, pos);
-        this.refundsThisJob = 0;
+        resetJobCounters();
         setChanged();
         saveChanges();
         updateBlockState();
@@ -182,7 +192,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         }
         boolean recalled = this.spirit.repairBreach(level, pos);
         adjustClusterThreads(getAcceleratorThreads());
-        this.refundsThisJob = 0;
+        resetJobCounters();
         setChanged();
         saveChanges();
         updateBlockState();
@@ -311,6 +321,7 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         super.saveAdditional(data, registries);
         this.spirit.saveAdditional(data);
         data.putInt("refundsThisJob", this.refundsThisJob);
+        data.putInt("bonusesThisJob", this.bonusesThisJob);
     }
 
     @Override
@@ -318,5 +329,6 @@ public class ContainmentCraftingBlockEntity extends CraftingBlockEntity implemen
         super.loadTag(data, registries);
         this.spirit.loadTag(data, registries);
         this.refundsThisJob = data.getInt("refundsThisJob");
+        this.bonusesThisJob = data.getInt("bonusesThisJob");
     }
 }

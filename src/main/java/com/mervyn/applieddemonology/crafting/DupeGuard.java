@@ -58,7 +58,7 @@ public final class DupeGuard {
             }
         }
         for (Item item : inputItems(details)) {
-            if (item.builtInRegistryHolder().is(NO_SPIRIT_BONUS)) {
+            if (item.getDefaultInstance().is(NO_SPIRIT_BONUS)) {
                 return true;
             }
         }
