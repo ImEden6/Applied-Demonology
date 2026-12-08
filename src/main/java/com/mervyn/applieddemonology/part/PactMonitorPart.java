@@ -122,6 +122,10 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
             GlobalPos target = heldItem.get(ModDataComponents.WAND_TARGET.get());
             if (target != null) {
                 if (!isClientSide()) {
+                    if (!canDisplay(target)) {
+                        player.displayClientMessage(Component.translatable("message.applied_demonology.monitor_unsupported"), true);
+                        return true;
+                    }
                     this.linkedPos = target;
                     pollTarget();
                     getHost().markForSave();
@@ -140,6 +144,18 @@ public class PactMonitorPart extends AbstractDisplayPart implements IGridTickabl
             }
         }
         return super.onUseItemOn(heldItem, player, hand, pos);
+    }
+
+    private boolean canDisplay(GlobalPos target) {
+        if (!(getLevel() instanceof ServerLevel serverLevel)) {
+            return false;
+        }
+        ServerLevel targetLevel = serverLevel.getServer().getLevel(target.dimension());
+        if (targetLevel == null || !targetLevel.isLoaded(target.pos())) {
+            return true;
+        }
+        BlockEntity be = targetLevel.getBlockEntity(target.pos());
+        return be instanceof CraftingBlockEntity || be instanceof IBoundSpiritMachine;
     }
 
     @Override
