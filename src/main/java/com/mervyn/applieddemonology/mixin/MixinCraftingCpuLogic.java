@@ -67,7 +67,7 @@ public abstract class MixinCraftingCpuLogic {
             Operation<Boolean> original) {
         boolean success = original.call(provider, details, craftingContainer);
         if (success) {
-            if (craftingContainer != null) {
+            if (craftingContainer != null && DupeGuard.allowsRefunds(details, this.cluster.getLevel())) {
                 appliedDemonology$rollInputRefunds(craftingContainer);
             }
             if (DupeGuard.allowsBonus(details, this.cluster.getLevel())) {
