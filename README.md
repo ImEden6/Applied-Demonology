@@ -40,4 +40,4 @@ Crafted on a regular Crafting Table:
 
 ## License
 
-LGPL-3.0-or-later
+Code is MIT. Textures, models, sounds and the rest of `src/main/resources/assets/` (shaders aside) are All Rights Reserved. See `LICENSE`.
